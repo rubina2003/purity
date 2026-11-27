@@ -1,0 +1,79 @@
+{
+  "serialization_version": "1.0.0",
+  "artifact_type": "preprocessing",
+  "imputation": {
+    "strategy": "mean",
+    "statistics": {
+      "ph": 7.095017165173512,
+      "Hardness": 196.69839984736467,
+      "Solids": 22006.044586928205,
+      "Chloramines": 7.106016278806713,
+      "Sulfate": 333.81903508091153,
+      "Conductivity": 426.13632101748647,
+      "Organic_carbon": 14.271297174099713,
+      "Trihalomethanes": 66.66890447424065,
+      "Turbidity": 3.967437586100053
+    },
+    "feature_names_in": [
+      "ph",
+      "Hardness",
+      "Solids",
+      "Chloramines",
+      "Sulfate",
+      "Conductivity",
+      "Organic_carbon",
+      "Trihalomethanes",
+      "Turbidity"
+    ]
+  },
+  "scaling": {
+    "method": "standard",
+    "means": {
+      "ph": 7.095017165173512,
+      "Hardness": 196.69839984736467,
+      "Solids": 22006.044586928205,
+      "Chloramines": 7.106016278806713,
+      "Sulfate": 333.8190350809115,
+      "Conductivity": 426.13632101748647,
+      "Organic_carbon": 14.271297174099713,
+      "Trihalomethanes": 66.66890447424065,
+      "Turbidity": 3.967437586100053
+    },
+    "scales": {
+      "ph": 1.4458402316734136,
+      "Hardness": 32.520922464894205,
+      "Solids": 8840.46850186626,
+      "Chloramines": 1.5889230795100593,
+      "Sulfate": 36.242747954478695,
+      "Conductivity": 80.414806547082,
+      "Organic_carbon": 3.26552739444882,
+      "Trihalomethanes": 15.584688873990675,
+      "Turbidity": 0.7851522311538923
+    },
+    "variances": {
+      "ph": 2.0904539755254303,
+      "Hardness": 1057.6103979676604,
+      "Solids": 78153883.33248949,
+      "Chloramines": 2.5246765525997303,
+      "Sulfate": 1313.5367792918698,
+      "Conductivity": 6466.54111200462,
+      "Organic_carbon": 10.6636691638957,
+      "Trihalomethanes": 242.88252729908874,
+      "Turbidity": 0.6164640260859352
+    },
+    "feature_names_in": [
+      "ph",
+      "Hardness",
+      "Solids",
+      "Chloramines",
+      "Sulfate",
+      "Conductivity",
+      "Organic_carbon",
+      "Trihalomethanes",
+      "Turbidity"
+    ],
+    "n_features_in": 9,
+    "n_samples_seen": 2620,
+    "copy": true
+  }
+}

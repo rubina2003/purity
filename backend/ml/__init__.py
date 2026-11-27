@@ -16,6 +16,20 @@ from backend.ml.metrics import (
     roc_curve,
 )
 from backend.ml.random_forest import ManualRandomForest
+from backend.ml.serialization import (
+    build_and_persist_final_models,
+    create_manifest,
+    deserialize_logistic_regression,
+    deserialize_preprocessing,
+    deserialize_random_forest,
+    deserialize_svm,
+    load_final_model_bundle,
+    load_manifest,
+    serialize_logistic_regression,
+    serialize_preprocessing,
+    serialize_random_forest,
+    serialize_svm,
+)
 from backend.ml.svm import ManualSVM
 
 __all__ = [
@@ -34,4 +48,16 @@ __all__ = [
     "roc_curve",
     "roc_auc_score",
     "evaluate_classification",
+    "serialize_preprocessing",
+    "deserialize_preprocessing",
+    "serialize_logistic_regression",
+    "deserialize_logistic_regression",
+    "serialize_svm",
+    "deserialize_svm",
+    "serialize_random_forest",
+    "deserialize_random_forest",
+    "create_manifest",
+    "load_manifest",
+    "load_final_model_bundle",
+    "build_and_persist_final_models",
 ]

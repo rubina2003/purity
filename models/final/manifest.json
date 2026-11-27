@@ -1,0 +1,81 @@
+{
+  "manifest_version": "1.0.0",
+  "project_name": "Purity - Water Quality Classification and Potability Prediction System",
+  "academic_context": "Tribhuvan University, BCA 8th Semester, Project III",
+  "serialization_format": "JSON (Pure Python standard library)",
+  "created_at_utc": "2026-11-15T14:10:05.151125+00:00",
+  "dataset": {
+    "name": "Kaggle Water Potability Dataset",
+    "total_records": 3276,
+    "training_partition_records": 2620,
+    "split_ratio": "80:20",
+    "random_state": 42,
+    "target_column": "Potability",
+    "classes": {
+      "0": "Non-Potable",
+      "1": "Potable"
+    },
+    "canonical_features": [
+      "ph",
+      "Hardness",
+      "Solids",
+      "Chloramines",
+      "Sulfate",
+      "Conductivity",
+      "Organic_carbon",
+      "Trihalomethanes",
+      "Turbidity"
+    ]
+  },
+  "preprocessing_artifact": {
+    "file": "preprocessing.json",
+    "pipeline": "Mean Imputation + Manual Standard Scaling",
+    "training_records_used": 2620
+  },
+  "models": {
+    "logistic_regression": {
+      "file": "logistic_regression.json",
+      "candidate_id": "LR-2",
+      "algorithm": "Manual Logistic Regression",
+      "hyperparameters": {
+        "learning_rate": 0.05,
+        "epochs": 1000,
+        "threshold": 0.5
+      },
+      "file_size_bytes": 942
+    },
+    "svm": {
+      "file": "svm.json",
+      "candidate_id": "SVM-3",
+      "algorithm": "Manual Support Vector Machine (RBF Kernel)",
+      "hyperparameters": {
+        "C": 1.0,
+        "kernel": "rbf",
+        "gamma": "scale",
+        "tol": 0.05,
+        "max_passes": 3,
+        "max_iter": 500,
+        "alpha_eps": 1e-05
+      },
+      "convergence_status": true,
+      "support_vector_count": 1964,
+      "file_size_bytes": 635799
+    },
+    "random_forest": {
+      "file": "random_forest.json",
+      "candidate_id": "RF-Base",
+      "algorithm": "Manual Random Forest Classifier",
+      "hyperparameters": {
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt",
+        "random_state": 42,
+        "min_impurity_decrease": 0.0
+      },
+      "trees_preserved": 100,
+      "file_size_bytes": 59360517
+    }
+  }
+}

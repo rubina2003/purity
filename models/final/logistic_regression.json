@@ -1,0 +1,43 @@
+{
+  "serialization_version": "1.0.0",
+  "artifact_type": "model",
+  "algorithm": "ManualLogisticRegression",
+  "candidate_id": "LR-2",
+  "hyperparameters": {
+    "learning_rate": 0.05,
+    "epochs": 1000,
+    "threshold": 0.5
+  },
+  "learned_parameters": {
+    "weights": [
+      -0.04190885157043609,
+      -0.008286922052978485,
+      0.0652886922353852,
+      0.06928243676891223,
+      -0.026692591942782708,
+      -0.04998896054084351,
+      -0.0443212782995291,
+      -0.0005857771308952434,
+      -0.0010118621390341573
+    ],
+    "bias": -0.4488505918111358,
+    "classes": [
+      0,
+      1
+    ],
+    "feature_names_in": [
+      "ph",
+      "Hardness",
+      "Solids",
+      "Chloramines",
+      "Sulfate",
+      "Conductivity",
+      "Organic_carbon",
+      "Trihalomethanes",
+      "Turbidity"
+    ],
+    "n_features_in": 9,
+    "n_iter": 1000,
+    "final_loss": 0.6667422839112646
+  }
+}
