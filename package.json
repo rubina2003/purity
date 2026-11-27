@@ -2,6 +2,7 @@
   "name": "purity-root",
   "private": true,
   "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
     "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build"
   }
