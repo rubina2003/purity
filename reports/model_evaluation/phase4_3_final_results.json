@@ -1,0 +1,268 @@
+{
+  "metadata": {
+    "academic_context": "Tribhuvan University, BCA 8th Sem, Project III",
+    "project": "Purity - Water Quality Classification and Potability Prediction System",
+    "phase": "4.3 - Final Model Training and Independent Test Evaluation",
+    "dataset": "Kaggle Water Potability Dataset (3,276 records)",
+    "outer_partition": {
+      "training_records": 2620,
+      "test_records": 656,
+      "split_ratio": "80:20",
+      "random_state": 42
+    },
+    "test_class_distribution": {
+      "class_0_non_potable": 400,
+      "class_1_potable": 256
+    },
+    "preprocessing": {
+      "imputation_strategy": "mean",
+      "training_imputation_values": {
+        "ph": 7.09502,
+        "Hardness": 196.6984,
+        "Solids": 22006.04459,
+        "Chloramines": 7.10602,
+        "Sulfate": 333.81904,
+        "Conductivity": 426.13632,
+        "Organic_carbon": 14.2713,
+        "Trihalomethanes": 66.6689,
+        "Turbidity": 3.96744
+      },
+      "training_scaling_means": {
+        "ph": 7.09502,
+        "Hardness": 196.6984,
+        "Solids": 22006.04459,
+        "Chloramines": 7.10602,
+        "Sulfate": 333.81904,
+        "Conductivity": 426.13632,
+        "Organic_carbon": 14.2713,
+        "Trihalomethanes": 66.6689,
+        "Turbidity": 3.96744
+      },
+      "training_scaling_stds": {
+        "ph": 1.44584,
+        "Hardness": 32.52092,
+        "Solids": 8840.4685,
+        "Chloramines": 1.58892,
+        "Sulfate": 36.24275,
+        "Conductivity": 80.41481,
+        "Organic_carbon": 3.26553,
+        "Trihalomethanes": 15.58469,
+        "Turbidity": 0.78515
+      },
+      "feature_order": [
+        "ph",
+        "Hardness",
+        "Solids",
+        "Chloramines",
+        "Sulfate",
+        "Conductivity",
+        "Organic_carbon",
+        "Trihalomethanes",
+        "Turbidity"
+      ],
+      "zero_variance_features_handled": []
+    }
+  },
+  "logistic_regression": {
+    "candidate_id": "LR-2",
+    "algorithm": "Logistic Regression",
+    "training_info": {
+      "candidate_id": "LR-2",
+      "algorithm": "Logistic Regression",
+      "params": {
+        "id": "LR-2",
+        "learning_rate": 0.05,
+        "epochs": 1000,
+        "threshold": 0.5
+      },
+      "training_records": 2620,
+      "fit_time_sec": 0.1688,
+      "final_loss": 0.6667422839112646,
+      "n_iter": 1000,
+      "bias": -0.4488505918111358,
+      "weights_l2_norm": 0.1267471011346132,
+      "feature_weights": {
+        "ph": -0.04191,
+        "Hardness": -0.00829,
+        "Solids": 0.06529,
+        "Chloramines": 0.06928,
+        "Sulfate": -0.02669,
+        "Conductivity": -0.04999,
+        "Organic_carbon": -0.04432,
+        "Trihalomethanes": -0.00059,
+        "Turbidity": -0.00101
+      }
+    },
+    "metrics": {
+      "confusion_matrix": [
+        [
+          400,
+          0
+        ],
+        [
+          256,
+          0
+        ]
+      ],
+      "tn": 400,
+      "fp": 0,
+      "fn": 256,
+      "tp": 0,
+      "accuracy": 0.6097560975609756,
+      "class_0": {
+        "precision": 0.6097560975609756,
+        "recall": 1.0,
+        "f1": 0.7575757575757575,
+        "support": 400
+      },
+      "class_1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 256
+      },
+      "macro_avg": {
+        "precision": 0.3048780487804878,
+        "recall": 0.5,
+        "f1": 0.37878787878787873
+      },
+      "balanced_accuracy": 0.5,
+      "roc_auc": 0.493369140625
+    }
+  },
+  "svm": {
+    "candidate_id": "SVM-3",
+    "algorithm": "Support Vector Machine (RBF Kernel)",
+    "training_info": {
+      "candidate_id": "SVM-3",
+      "algorithm": "Support Vector Machine",
+      "params": {
+        "id": "SVM-3",
+        "kernel": "rbf",
+        "C": 1.0,
+        "tol": 0.05,
+        "gamma": "scale",
+        "max_passes": 3,
+        "max_iter": 500,
+        "alpha_eps": 1e-05
+      },
+      "training_records": 2620,
+      "fit_time_sec": 12.4778,
+      "converged": true,
+      "n_iter": 394,
+      "n_passes": 3,
+      "n_updates": 15588,
+      "n_support": 1964,
+      "support_vector_ratio": 0.7496,
+      "bias": -0.020291145056580993,
+      "gamma_resolved": 0.1111111111111111
+    },
+    "metrics": {
+      "confusion_matrix": [
+        [
+          367,
+          33
+        ],
+        [
+          176,
+          80
+        ]
+      ],
+      "tn": 367,
+      "fp": 33,
+      "fn": 176,
+      "tp": 80,
+      "accuracy": 0.6814024390243902,
+      "class_0": {
+        "precision": 0.6758747697974218,
+        "recall": 0.9175,
+        "f1": 0.7783669141039238,
+        "support": 400
+      },
+      "class_1": {
+        "precision": 0.7079646017699115,
+        "recall": 0.3125,
+        "f1": 0.43360433604336046,
+        "support": 256
+      },
+      "macro_avg": {
+        "precision": 0.6919196857836667,
+        "recall": 0.615,
+        "f1": 0.6059856250736422
+      },
+      "balanced_accuracy": 0.615,
+      "roc_auc": 0.68015625
+    }
+  },
+  "random_forest": {
+    "candidate_id": "RF-Base",
+    "algorithm": "Random Forest",
+    "training_info": {
+      "candidate_id": "RF-Base",
+      "algorithm": "Random Forest",
+      "params": {
+        "id": "RF-Base",
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt",
+        "random_state": 42,
+        "min_impurity_decrease": 0.0
+      },
+      "training_records": 2620,
+      "fit_time_sec": 23.4834,
+      "n_estimators": 100,
+      "mean_tree_depth": 27.05,
+      "max_tree_depth": 35,
+      "mean_tree_nodes": 906.9,
+      "feature_importances": {
+        "ph": 0.15014,
+        "Hardness": 0.12989,
+        "Solids": 0.1219,
+        "Chloramines": 0.12233,
+        "Sulfate": 0.12817,
+        "Conductivity": 0.09544,
+        "Organic_carbon": 0.0899,
+        "Trihalomethanes": 0.08257,
+        "Turbidity": 0.07965
+      }
+    },
+    "metrics": {
+      "confusion_matrix": [
+        [
+          347,
+          53
+        ],
+        [
+          160,
+          96
+        ]
+      ],
+      "tn": 347,
+      "fp": 53,
+      "fn": 160,
+      "tp": 96,
+      "accuracy": 0.6753048780487805,
+      "class_0": {
+        "precision": 0.6844181459566075,
+        "recall": 0.8675,
+        "f1": 0.7651598676957002,
+        "support": 400
+      },
+      "class_1": {
+        "precision": 0.6442953020134228,
+        "recall": 0.375,
+        "f1": 0.47407407407407404,
+        "support": 256
+      },
+      "macro_avg": {
+        "precision": 0.6643567239850152,
+        "recall": 0.6212500000000001,
+        "f1": 0.6196169708848871
+      },
+      "balanced_accuracy": 0.6212500000000001,
+      "roc_auc": 0.667841796875
+    }
+  }
+}
