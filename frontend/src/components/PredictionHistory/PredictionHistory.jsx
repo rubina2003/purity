@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { fetchHistoryDetail, fetchPredictionHistory } from '../../services/api';
+import { triggerWaterRipple } from '../../utils/waterRipple';
+import Skeleton from '../Skeleton/Skeleton';
 import HistoryDetailModal from './HistoryDetailModal';
 import './PredictionHistory.css';
 
@@ -47,6 +49,73 @@ function VerdictPill({ prediction }) {
   );
 }
 
+function HistoryLoadingSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading prediction history">
+      {/* Desktop Table Skeleton */}
+      <div className="history-table-wrap">
+        <table className="history-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Date &amp; Time</th>
+              <th scope="col">Key Readings</th>
+              <th scope="col">SVM</th>
+              <th scope="col">Random Forest</th>
+              <th scope="col">Logistic Reg.</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
+              <tr key={idx}>
+                <td><Skeleton width="34px" height="14px" /></td>
+                <td><Skeleton width="136px" height="14px" /></td>
+                <td><Skeleton width="184px" height="14px" /></td>
+                <td><Skeleton width="82px" height="24px" pill /></td>
+                <td><Skeleton width="82px" height="24px" pill /></td>
+                <td><Skeleton width="82px" height="24px" pill /></td>
+                <td><Skeleton width="84px" height="30px" pill /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Dedicated Mobile Cards Skeleton */}
+      <div className="history-mobile-cards" aria-hidden="true">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="history-mobile-card">
+            <div className="history-mobile-card-top">
+              <Skeleton width="78px" height="15px" />
+              <Skeleton width="118px" height="13px" />
+            </div>
+            <Skeleton width="74%" height="13px" />
+            <div className="history-mobile-verdicts">
+              {[0, 1, 2].map((m) => (
+                <div key={m} className="history-mobile-verdict-cell">
+                  <Skeleton width="28px" height="10px" />
+                  <Skeleton width="68px" height="22px" pill />
+                </div>
+              ))}
+            </div>
+            <Skeleton width="100%" height="44px" pill />
+          </div>
+        ))}
+      </div>
+
+      {/* Pagination Skeleton */}
+      <div className="history-pagination">
+        <Skeleton width="220px" height="14px" />
+        <div className="history-page-controls">
+          <Skeleton width="96px" height="38px" pill />
+          <Skeleton width="84px" height="38px" pill />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PredictionHistory({ refreshKey = 0 }) {
   const [records, setRecords] = useState([]);
   const [total, setTotal] = useState(0);
@@ -71,7 +140,7 @@ export default function PredictionHistory({ refreshKey = 0 }) {
       setTotal(typeof data.total === 'number' ? data.total : 0);
     } catch (err) {
       setError(
-        err?.message || 'Unable to load prediction history from the Flask API.'
+        err?.message || 'Unable to load prediction history from the API.'
       );
       setRecords([]);
     } finally {
@@ -90,7 +159,13 @@ export default function PredictionHistory({ refreshKey = 0 }) {
     loadHistory(offset);
   }, [offset, loadHistory]);
 
-  const handleInspect = async (recordId) => {
+  const handleInspect = async (recordId, event) => {
+    if (event) {
+      if (event.currentTarget && typeof event.currentTarget.focus === 'function') {
+        event.currentTarget.focus({ preventScroll: true });
+      }
+      triggerWaterRipple(event);
+    }
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailError('');
@@ -106,6 +181,10 @@ export default function PredictionHistory({ refreshKey = 0 }) {
     }
   };
 
+  const handleCloseDetail = useCallback(() => {
+    setDetailOpen(false);
+  }, []);
+
   const hasPrev = offset > 0;
   const hasNext = offset + PAGE_SIZE < total;
   const rangeStart = total === 0 ? 0 : offset + 1;
@@ -116,12 +195,19 @@ export default function PredictionHistory({ refreshKey = 0 }) {
       <div className="history-header" style={{ marginBottom: '24px' }}>
         <div className="history-meta-bar">
           <span className="history-count-tag">
-            {loading ? 'Loading records…' : `${total} stored record${total === 1 ? '' : 's'}`}
+            {loading ? (
+              <Skeleton width="92px" height="12px" inline />
+            ) : (
+              `${total} stored record${total === 1 ? '' : 's'}`
+            )}
           </span>
           <button
             type="button"
             className="btn-editorial-secondary"
-            onClick={() => loadHistory(offset)}
+            onClick={(e) => {
+              triggerWaterRipple(e);
+              loadHistory(offset);
+            }}
             disabled={loading}
           >
             Refresh archive
@@ -130,13 +216,8 @@ export default function PredictionHistory({ refreshKey = 0 }) {
       </div>
 
       <div className="history-surface">
-        {loading && records.length === 0 ? (
-          <div className="history-state-box" aria-busy="true">
-            <p className="history-state-title">Loading assessment records…</p>
-            <p className="history-state-copy">
-              Querying paginated history via GET /api/history from MySQL.
-            </p>
-          </div>
+        {loading ? (
+          <HistoryLoadingSkeleton />
         ) : error ? (
           <div className="history-state-box" role="alert">
             <p className="history-state-title">History archive unavailable</p>
@@ -153,9 +234,8 @@ export default function PredictionHistory({ refreshKey = 0 }) {
           <div className="history-state-box">
             <p className="history-state-title">No assessments recorded yet</p>
             <p className="history-state-copy">
-              The MySQL <code>prediction_history</code> table is currently empty.
-              Submit a water sample on the Assessment page to persist your first
-              multi-model evaluation.
+              No saved water assessments exist yet. Submit a sample on the
+              Assessment page to store your first multi-model evaluation.
             </p>
           </div>
         ) : (
@@ -199,7 +279,7 @@ export default function PredictionHistory({ refreshKey = 0 }) {
                         <button
                           type="button"
                           className="history-inspect-btn"
-                          onClick={() => handleInspect(rec.id)}
+                          onClick={(e) => handleInspect(rec.id, e)}
                         >
                           Inspect →
                         </button>
@@ -245,7 +325,7 @@ export default function PredictionHistory({ refreshKey = 0 }) {
                   <button
                     type="button"
                     className="history-inspect-btn"
-                    onClick={() => handleInspect(rec.id)}
+                    onClick={(e) => handleInspect(rec.id, e)}
                   >
                     Inspect details →
                   </button>
@@ -287,7 +367,7 @@ export default function PredictionHistory({ refreshKey = 0 }) {
         isLoading={detailLoading}
         error={detailError}
         record={selectedRecord}
-        onClose={() => setDetailOpen(false)}
+        onClose={handleCloseDetail}
       />
     </div>
   );

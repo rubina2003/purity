@@ -32,6 +32,17 @@
   color: var(--text-on-light-muted);
 }
 
+.models-fallback-notice {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--status-warn-bg-light);
+  border: 1px solid rgba(47, 75, 192, 0.22);
+  color: var(--status-warn-text-light);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
 /* Dataset & Live Bundle Metadata Strip */
 .models-dataset-strip {
   display: grid;

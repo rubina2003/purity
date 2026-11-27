@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CANONICAL_PARAMETERS } from '../../config/waterData';
+import { triggerWaterRipple } from '../../utils/waterRipple';
 import PredictionResults from '../PredictionResults/PredictionResults';
 import './AssessmentForm.css';
 
@@ -241,11 +242,12 @@ export default function AssessmentForm({
               type="submit"
               className="btn-editorial-primary"
               disabled={isSubmitting}
+              onClick={triggerWaterRipple}
             >
               {isSubmitting ? (
                 <>
                   <span className="spinner-ring" aria-hidden="true" />
-                  <span>Running 3-model inference…</span>
+                  <span>Evaluating sample…</span>
                 </>
               ) : (
                 <>

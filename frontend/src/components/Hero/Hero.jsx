@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import RippleCanvas from '../RippleCanvas/RippleCanvas';
 import DropletCanvas from '../DropletCanvas/DropletCanvas';
 import { RIPPLE_CONFIG } from '../../config/physicsConstants';
+import { triggerWaterRipple } from '../../utils/waterRipple';
 import './Hero.css';
 
 export default function Hero({ reducedMotion, isMobile }) {
@@ -71,7 +72,11 @@ export default function Hero({ reducedMotion, isMobile }) {
           </p>
 
           <div className="hero-cta-row">
-            <Link to="/assessment" className="hero-primary-cta">
+            <Link
+              to="/assessment"
+              className="hero-primary-cta"
+              onClick={triggerWaterRipple}
+            >
               <span>Test a sample</span>
               <span aria-hidden="true">→</span>
             </Link>

@@ -1,9 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { API_BASE_URL } from '../../services/api';
+import Skeleton from '../Skeleton/Skeleton';
 import './Footer.css';
 
-export default function Footer({ healthStatus, healthError }) {
+export default function Footer({
+  healthStatus,
+  healthError,
+  isCheckingHealth = false,
+}) {
   const apiOnline = Boolean(healthStatus) && !healthError;
   const modelsLoaded = Boolean(healthStatus?.model_service?.initialized);
   const dbConnected = Boolean(healthStatus?.database?.connected);
@@ -13,74 +18,92 @@ export default function Footer({ healthStatus, healthError }) {
       <div className="container">
         <div className="footer-top-grid">
           <div>
-            <span className="mono-label footer-kicker">Purity · Project III</span>
+            <span className="mono-label footer-kicker">Purity</span>
             <h2 className="footer-about-title">
-              Transparent water-quality screening for{' '}
-              <span className="serif-italic">academic research.</span>
+              Transparent water-quality screening built for{' '}
+              <span className="serif-italic">clarity.</span>
             </h2>
             <p className="footer-about-copy">
-              Developed for Tribhuvan University, BCA 8th Semester (Project III),
-              combining custom Python implementations of Logistic Regression,
-              Support Vector Machine, and Random Forest with a Flask REST API and
-              MySQL prediction history.
+              Evaluate nine physicochemical water parameters across three
+              independent classifiers—Logistic Regression, Support Vector Machine,
+              and Random Forest—paired with MySQL assessment archiving and NDWQS /
+              WHO reference guidance.
             </p>
           </div>
 
           <div className="footer-health-card" aria-label="Live backend service status">
             <span className="mono-label" style={{ color: 'var(--sky)' }}>
-              Service Status · GET /api/health
+              Service Status
             </span>
 
             <div className="footer-health-row">
-              <span className="footer-health-key">Flask API ({API_BASE_URL})</span>
+              <span className="footer-health-key">Prediction API ({API_BASE_URL})</span>
               <span className="footer-health-status">
-                <span
-                  className={`status-dot ${apiOnline ? 'status-dot--ok' : 'status-dot--down'}`}
-                  aria-hidden="true"
-                />
-                <span>{apiOnline ? 'Operational' : 'Unreachable'}</span>
+                {isCheckingHealth ? (
+                  <Skeleton variant="dark" width="84px" height="14px" inline />
+                ) : (
+                  <>
+                    <span
+                      className={`status-dot ${apiOnline ? 'status-dot--ok' : 'status-dot--down'}`}
+                      aria-hidden="true"
+                    />
+                    <span>{apiOnline ? 'Operational' : 'Unreachable'}</span>
+                  </>
+                )}
               </span>
             </div>
 
             <div className="footer-health-row">
-              <span className="footer-health-key">ML Model Bundle (LR · SVM · RF)</span>
+              <span className="footer-health-key">Model Service (LR · SVM · RF)</span>
               <span className="footer-health-status">
-                <span
-                  className={`status-dot ${
-                    modelsLoaded
-                      ? 'status-dot--ok'
-                      : apiOnline
-                      ? 'status-dot--down'
-                      : 'status-dot--warn'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {modelsLoaded ? 'Loaded (3/3)' : apiOnline ? 'Unavailable' : 'Unknown'}
-                </span>
+                {isCheckingHealth ? (
+                  <Skeleton variant="dark" width="76px" height="14px" inline />
+                ) : (
+                  <>
+                    <span
+                      className={`status-dot ${
+                        modelsLoaded
+                          ? 'status-dot--ok'
+                          : apiOnline
+                          ? 'status-dot--down'
+                          : 'status-dot--warn'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {modelsLoaded ? 'Loaded (3/3)' : apiOnline ? 'Unavailable' : 'Unknown'}
+                    </span>
+                  </>
+                )}
               </span>
             </div>
 
             <div className="footer-health-row">
-              <span className="footer-health-key">MySQL History Persistence</span>
+              <span className="footer-health-key">History Storage (MySQL)</span>
               <span className="footer-health-status">
-                <span
-                  className={`status-dot ${
-                    dbConnected
-                      ? 'status-dot--ok'
-                      : apiOnline
-                      ? 'status-dot--warn'
-                      : 'status-dot--down'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {dbConnected
-                    ? `Connected (${healthStatus?.database?.database || 'purity_db'})`
-                    : apiOnline
-                    ? 'Offline (inference active)'
-                    : 'Unavailable'}
-                </span>
+                {isCheckingHealth ? (
+                  <Skeleton variant="dark" width="96px" height="14px" inline />
+                ) : (
+                  <>
+                    <span
+                      className={`status-dot ${
+                        dbConnected
+                          ? 'status-dot--ok'
+                          : apiOnline
+                          ? 'status-dot--warn'
+                          : 'status-dot--down'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {dbConnected
+                        ? `Connected (${healthStatus?.database?.database || 'purity_db'})`
+                        : apiOnline
+                        ? 'Offline (inference active)'
+                        : 'Unavailable'}
+                    </span>
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -129,13 +152,13 @@ export default function Footer({ healthStatus, healthError }) {
 
         <div className="footer-disclaimer-band">
           <p className="footer-disclaimer-text">
-            Purity is a decision-support prototype developed for academic purposes. Its
-            predictions do not replace certified laboratory testing or guarantee
-            drinking-water safety.
+            Purity is a computational water-quality screening tool for informational
+            use. Its predictions are statistical estimates and do not replace
+            certified laboratory testing or guarantee drinking-water safety.
           </p>
           <div className="footer-academic-meta">
-            <div>Tribhuvan University · BCA 8th Semester</div>
-            <div>Project III · Water Potability Classification</div>
+            <div>Water Quality Classification</div>
+            <div>NDWQS 2079 · WHO Reference</div>
           </div>
         </div>
       </div>

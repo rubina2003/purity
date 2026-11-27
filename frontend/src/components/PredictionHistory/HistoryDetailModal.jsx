@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CANONICAL_PARAMETERS } from '../../config/waterData';
+import Skeleton from '../Skeleton/Skeleton';
 
 function formatTimestamp(isoString) {
   if (!isoString) return 'Timestamp unavailable';
@@ -24,6 +25,35 @@ function renderVerdictBadge(pred) {
   );
 }
 
+function DetailModalSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading record details">
+      <Skeleton width="210px" height="12px" style={{ marginBottom: '12px' }} />
+      <div className="history-detail-features-grid">
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <div key={idx} className="history-detail-feature-box">
+            <Skeleton width="72%" height="11px" style={{ marginBottom: '4px' }} />
+            <Skeleton width="48%" height="16px" />
+          </div>
+        ))}
+      </div>
+
+      <Skeleton width="150px" height="12px" style={{ marginBottom: '12px' }} />
+      <div className="history-detail-models">
+        {[0, 1, 2].map((idx) => (
+          <div key={idx} className="history-detail-model-row">
+            <div style={{ flex: 1 }}>
+              <Skeleton width="46%" height="15px" style={{ marginBottom: '6px' }} />
+              <Skeleton width="62%" height="12px" />
+            </div>
+            <Skeleton width="84px" height="26px" pill />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function HistoryDetailModal({
   isOpen,
   isLoading,
@@ -31,14 +61,78 @@ export default function HistoryDetailModal({
   record,
   onClose,
 }) {
+  const dialogRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+    if (!isOpen) {
+      const prevEl = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prevEl && typeof prevEl.focus === 'function') {
+        prevEl.focus();
+        window.requestAnimationFrame(() => {
+          if (document.activeElement !== prevEl && document.contains(prevEl)) {
+            prevEl.focus();
+          }
+        });
+      }
+      return undefined;
+    }
+
+    previousFocusRef.current = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusClose = () => {
+      closeBtnRef.current?.focus({ preventScroll: true });
     };
+    focusClose();
+    const focusRaf = window.requestAnimationFrame(() => {
+      if (!dialogRef.current?.contains(document.activeElement)) {
+        focusClose();
+      }
+    });
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusables = Array.from(
+          dialog.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (!dialog.contains(active) || active === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!dialog.contains(active) || active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      window.cancelAnimationFrame(focusRaf);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -54,6 +148,7 @@ export default function HistoryDetailModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="history-modal-dialog"
         role="dialog"
         aria-modal="true"
@@ -64,15 +159,20 @@ export default function HistoryDetailModal({
             <h3 id="history-detail-title" className="history-modal-title">
               {record ? `Assessment Record #${record.id}` : 'Assessment Record Detail'}
             </h3>
-            {record && (
-              <p className="history-modal-sub">
-                Recorded {formatTimestamp(record.created_at)} · Model bundle v
-                {record.model_version || '1.0.0'}
-              </p>
+            {isLoading ? (
+              <Skeleton width="240px" height="12px" style={{ marginTop: '8px' }} />
+            ) : (
+              record && (
+                <p className="history-modal-sub">
+                  Recorded {formatTimestamp(record.created_at)} · Model bundle v
+                  {record.model_version || '1.0.0'}
+                </p>
+              )
             )}
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             className="history-modal-close"
             onClick={onClose}
@@ -89,12 +189,7 @@ export default function HistoryDetailModal({
           </button>
         </div>
 
-        {isLoading && (
-          <div className="history-state-box">
-            <p className="history-state-title">Loading record details…</p>
-            <p className="history-state-copy">Querying GET /api/history/&lt;id&gt; from MySQL.</p>
-          </div>
-        )}
+        {isLoading && <DetailModalSkeleton />}
 
         {!isLoading && error && (
           <div className="assessment-form-alert" role="alert">
@@ -177,7 +272,7 @@ export default function HistoryDetailModal({
 
             <p className="model-score-note">
               Stored values reflect model-based estimates computed at the recorded
-              timestamp and do not constitute certified laboratory verification.
+              timestamp and do not constitute laboratory certification.
             </p>
           </>
         )}

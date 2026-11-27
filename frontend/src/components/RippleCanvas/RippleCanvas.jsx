@@ -268,13 +268,18 @@ const RippleCanvas = forwardRef(function RippleCanvas(
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
-    const gl = canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: isMobile ? 'default' : 'high-performance',
-    });
+    let gl = null;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: isMobile ? 'default' : 'high-performance',
+      });
+    } catch {
+      gl = null;
+    }
 
     if (!gl) {
       setFallbackMode(true);
@@ -552,28 +557,31 @@ const RippleCanvas = forwardRef(function RippleCanvas(
     };
 
     const observerTarget = hostEl || canvas;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        isVisible = entry.isIntersecting;
-        if (isVisible && !rafId) {
-          lastAmbientTime = performance.now();
-          rafId = requestAnimationFrame(renderFrame);
-        } else if (!isVisible && rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-      },
-      { threshold: 0.02 }
-    );
-    observer.observe(observerTarget);
+    let observer = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isVisible = entry.isIntersecting;
+          if (isVisible && !rafId) {
+            lastAmbientTime = performance.now();
+            rafId = requestAnimationFrame(renderFrame);
+          } else if (!isVisible && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(observerTarget);
+    }
 
     rafId = requestAnimationFrame(renderFrame);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      observer.disconnect();
+      if (observer) observer.disconnect();
       if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('orientationchange', resizeCanvas);

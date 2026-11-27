@@ -30,10 +30,14 @@ export default function App() {
   const reducedMotion = useReducedMotion();
   const { isMobile } = useViewportProfile();
 
-  // Shared live backend metadata
+  // Live backend health & model metadata (non-blocking independent requests)
   const [healthStatus, setHealthStatus] = useState(null);
   const [healthError, setHealthError] = useState('');
+  const [isCheckingHealth, setIsCheckingHealth] = useState(true);
+
   const [liveModelInfo, setLiveModelInfo] = useState(null);
+  const [modelsError, setModelsError] = useState('');
+  const [isLoadingModels, setIsLoadingModels] = useState(true);
 
   // Shared assessment & history state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,31 +48,42 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
-    async function bootstrapBackendMetadata() {
-      try {
-        const health = await fetchHealth();
+    fetchHealth()
+      .then((health) => {
         if (active) {
           setHealthStatus(health);
           setHealthError('');
         }
-      } catch (err) {
+      })
+      .catch((err) => {
         if (active) {
           setHealthStatus(null);
           setHealthError(err?.message || 'Backend unreachable');
         }
-      }
+      })
+      .finally(() => {
+        if (active) setIsCheckingHealth(false);
+      });
 
-      try {
-        const modelInfo = await fetchModelInfo();
+    fetchModelInfo()
+      .then((modelInfo) => {
         if (active) {
           setLiveModelInfo(modelInfo);
+          setModelsError('');
         }
-      } catch {
-        // ModelsPage gracefully displays verified Phase 4.3/5 specs if offline
-      }
-    }
+      })
+      .catch((err) => {
+        if (active) {
+          setLiveModelInfo(null);
+          setModelsError(
+            err?.message || 'Unable to reach GET /api/models; displaying verified local specifications.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingModels(false);
+      });
 
-    bootstrapBackendMetadata();
     return () => {
       active = false;
     };
@@ -113,7 +128,13 @@ export default function App() {
           <Route path="/method" element={<MethodPage />} />
           <Route
             path="/models"
-            element={<ModelsPage liveModelInfo={liveModelInfo} />}
+            element={
+              <ModelsPage
+                liveModelInfo={liveModelInfo}
+                modelsError={modelsError}
+                isLoadingModels={isLoadingModels}
+              />
+            }
           />
           <Route path="/standards" element={<StandardsPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -136,7 +157,11 @@ export default function App() {
         </Routes>
       </main>
 
-      <Footer healthStatus={healthStatus} healthError={healthError} />
+      <Footer
+        healthStatus={healthStatus}
+        healthError={healthError}
+        isCheckingHealth={isCheckingHealth}
+      />
     </>
   );
 }

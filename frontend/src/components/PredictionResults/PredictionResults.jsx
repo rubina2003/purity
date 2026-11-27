@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import Skeleton from '../Skeleton/Skeleton';
 import './PredictionResults.css';
 
 function formatNumber(val, digits = 5) {
@@ -25,51 +26,68 @@ function resolveClassification(modelData) {
   return { valid: false, label: 'Uninterpretable output', isPotable: false };
 }
 
+function ResultsSkeletonCards() {
+  return (
+    <div className="results-models-stack" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="model-result-card">
+          <div className="model-result-top">
+            <div style={{ flex: 1 }}>
+              <Skeleton width="58%" height="18px" style={{ marginBottom: '6px' }} />
+              <Skeleton width="42%" height="11px" />
+            </div>
+            <Skeleton width="88px" height="28px" pill />
+          </div>
+          <div className="model-score-row">
+            <Skeleton width="48%" height="13px" />
+            <Skeleton width="24%" height="15px" />
+          </div>
+          <Skeleton width="92%" height="12px" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function PredictionResults({ predictionResponse, isSubmitting }) {
-  if (!predictionResponse && !isSubmitting) {
+  if (isSubmitting) {
+    return (
+      <aside className="results-panel" aria-busy="true" aria-label="Running model inference">
+        <div className="results-panel-header">
+          <h2 className="results-panel-title">Model Verdicts</h2>
+          <span className="mono-label" style={{ color: 'var(--accent-blue)' }}>
+            Evaluating…
+          </span>
+        </div>
+        <Skeleton width="100%" height="40px" radius="10px" />
+        <ResultsSkeletonCards />
+      </aside>
+    );
+  }
+
+  if (!predictionResponse) {
     return (
       <aside className="results-panel" aria-label="Model prediction results">
         <div className="results-panel-header">
-          <h3 className="results-panel-title">Model Verdicts</h3>
+          <h2 className="results-panel-title">Model Verdicts</h2>
           <span className="mono-label" style={{ color: 'var(--text-on-light-subtle)' }}>
             Awaiting Sample
           </span>
         </div>
 
         <div className="results-empty-state">
-          <p className="results-empty-title">No live sample evaluated yet</p>
+          <p className="results-empty-title">No sample evaluated yet</p>
           <p className="results-empty-copy">
-            Submit physicochemical measurements on the left to query Support
-            Vector Machine, Random Forest, and Logistic Regression simultaneously
-            via the Flask API.
+            Enter physicochemical measurements and submit to evaluate potability
+            across Support Vector Machine, Random Forest, and Logistic Regression.
           </p>
         </div>
 
         <div className="results-comparability-note">
           <p>
             <strong>Model-based estimate:</strong> Predictions reflect statistical
-            patterns in the Kaggle benchmark dataset and do not certify
-            drinking-water safety.
-          </p>
-        </div>
-      </aside>
-    );
-  }
-
-  if (isSubmitting && !predictionResponse) {
-    return (
-      <aside className="results-panel" aria-busy="true" aria-label="Running model inference">
-        <div className="results-panel-header">
-          <h3 className="results-panel-title">Model Verdicts</h3>
-          <span className="mono-label" style={{ color: 'var(--accent-blue)' }}>
-            Computing…
-          </span>
-        </div>
-        <div className="results-empty-state">
-          <p className="results-empty-title">Evaluating across 3 custom classifiers</p>
-          <p className="results-empty-copy">
-            Applying training-derived imputation and standardization, then scoring
-            SVM-3, RF-Base, and LR-2…
+            patterns from the benchmark dataset and do not certify drinking-water
+            safety.
           </p>
         </div>
       </aside>
@@ -95,13 +113,12 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
   return (
     <aside className="results-panel" aria-live="polite" aria-label="Live model prediction results">
       <div className="results-panel-header">
-        <h3 className="results-panel-title">Live Model Verdicts</h3>
+        <h2 className="results-panel-title">Live Model Verdicts</h2>
         <span className="mono-label" style={{ color: 'var(--accent-blue)' }}>
-          {isSubmitting ? 'Updating…' : '3 Independent Classifiers'}
+          3 Independent Classifiers
         </span>
       </div>
 
-      {/* Persistence feedback strictly driven by history_saved */}
       {historySaved ? (
         <div className="results-persistence-banner results-persistence-banner--saved">
           <span>
@@ -115,8 +132,8 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
       ) : (
         <div className="results-persistence-banner results-persistence-banner--unsaved">
           <span>
-            Prediction succeeded, but this record could not be saved to history
-            (database service unavailable).
+            Prediction completed, but this record could not be saved to history
+            (database currently unavailable).
           </span>
         </div>
       )}
@@ -152,7 +169,7 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
           </div>
           <p className="model-score-note">
             Signed kernel margin <em>f(x)</em>: values ≥ 0 classify as Potable; values &lt; 0
-            classify as Non-potable. Not a probability or Euclidean distance.
+            classify as Non-potable. Not a probability or geometric distance.
           </p>
         </article>
 
@@ -197,8 +214,8 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
           )}
 
           <p className="model-score-note">
-            Uncalibrated fraction of decision trees voting Potable (majority threshold
-            0.50). Not a post-hoc calibrated probability.
+            Uncalibrated fraction of decision trees voting Potable (threshold 0.50).
+            Not a calibrated probability.
           </p>
         </article>
 
@@ -239,8 +256,8 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
           )}
 
           <p className="model-score-note">
-            Parametric sigmoid output σ(wᵀx + b) evaluated at threshold τ = 0.50
-            (linear baseline reference).
+            Sigmoid probability σ(wᵀx + b) evaluated at threshold τ = 0.50 (linear
+            baseline reference).
           </p>
         </article>
       </div>
@@ -252,9 +269,8 @@ export default function PredictionResults({ predictionResponse, isSubmitting }) 
           quantities and are not directly comparable on a single scale.
         </p>
         <p>
-          <strong>Safety notice:</strong> These outputs are computational
-          model-based estimates and do not certify drinking-water safety or
-          replace accredited laboratory testing.
+          <strong>Safety notice:</strong> These outputs are computational estimates
+          and do not certify drinking-water safety or replace laboratory testing.
         </p>
       </div>
     </aside>

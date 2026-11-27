@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { VERIFIED_STANDARDS_TABLE } from '../config/waterData';
+import WaterReveal from '../components/WaterReveal/WaterReveal';
+import { triggerWaterRipple } from '../utils/waterRipple';
 import './PageLayout.css';
 
 export default function StandardsPage() {
@@ -16,26 +18,26 @@ export default function StandardsPage() {
             </span>
           </h1>
           <p className="page-lead">
-            Published drinking-water reference thresholds from the Government of
-            Nepal (NDWQS 2079 BS) and the World Health Organization (4th Edition).
-            Presented strictly as static reference context—separate from machine-learning
-            classification.
+            Published drinking-water reference limits from Nepal&rsquo;s National
+            Drinking Water Quality Standards (2079 BS) and the World Health
+            Organization (4th Edition), presented as static reference context
+            separate from machine-learning classification.
           </p>
         </header>
 
-        <div className="editorial-callout" style={{ marginTop: 0, marginBottom: '36px' }}>
-          <strong>Important distinction:</strong> Purity&rsquo;s backend does not
-          perform automated regulatory compliance certification. The three ML models
-          classify samples solely from statistical patterns learned on the Kaggle
-          Water Potability Dataset. In particular, dataset <code>Solids</code> values
-          (mean ≈ 22,014 ppm) are <strong>not</strong> equated to standard mg/L Total
-          Dissolved Solids (TDS) limits without verified unit and analytical method
-          equivalence, and microbiological indicators (<em>E. coli</em> / coliforms)
-          are absent from the physicochemical dataset.
-        </div>
+        <WaterReveal className="editorial-callout" style={{ marginTop: 0, marginBottom: '36px' }}>
+          <strong>How to read this reference:</strong> Purity does not perform
+          regulatory compliance certification. The three ML classifiers evaluate
+          statistical patterns from the benchmark dataset, while the limits below
+          summarize published drinking-water guidelines. Dataset <code>Solids</code>{' '}
+          values (mean ≈ 22,014 ppm) are <strong>not</strong> treated as equivalent
+          to standard mg/L Total Dissolved Solids (TDS) limits without verified unit
+          equivalence, and microbiological testing (<em>E. coli</em> / coliforms)
+          requires laboratory culture analysis.
+        </WaterReveal>
 
         {/* Desktop & Tablet Table View */}
-        <div className="standards-desktop-table">
+        <WaterReveal className="standards-desktop-table">
           <div className="editorial-table-wrap" style={{ marginTop: 0 }}>
             <div className="editorial-table-scroll">
               <table className="editorial-table">
@@ -68,7 +70,7 @@ export default function StandardsPage() {
               </table>
             </div>
           </div>
-        </div>
+        </WaterReveal>
 
         {/* Dedicated Mobile Single-Column Reference Cards */}
         <div className="standards-mobile-cards" aria-label="Standards reference list">
@@ -95,19 +97,27 @@ export default function StandardsPage() {
           ))}
         </div>
 
-        <div className="editorial-callout">
+        <WaterReveal className="editorial-callout">
           <strong>Primary Sources:</strong> Government of Nepal (2079 BS / 2022),{' '}
           <em>National Drinking Water Quality Standards (NDWQS) and Implementation Directives</em>;
           World Health Organization (2022),{' '}
           <em>Guidelines for Drinking-water Quality, 4th Edition incorporating the First and Second Addenda</em>.
-        </div>
+        </WaterReveal>
 
         <div className="editorial-action-row">
-          <Link to="/assessment" className="btn-editorial-primary">
+          <Link
+            to="/assessment"
+            className="btn-editorial-primary"
+            onClick={triggerWaterRipple}
+          >
             <span>Go to sample assessment</span>
             <span aria-hidden="true">→</span>
           </Link>
-          <Link to="/method" className="btn-editorial-secondary">
+          <Link
+            to="/method"
+            className="btn-editorial-secondary"
+            onClick={triggerWaterRipple}
+          >
             <span>Review data methodology</span>
           </Link>
         </div>

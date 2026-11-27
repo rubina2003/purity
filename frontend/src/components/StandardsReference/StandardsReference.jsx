@@ -59,7 +59,7 @@ export default function StandardsReference() {
             <em>National Drinking Water Quality Standards (NDWQS) and Implementation Directives</em>;
             World Health Organization (2022),{' '}
             <em>Guidelines for Drinking-water Quality, 4th Edition incorporating the First and Second Addenda</em>.
-            No automated regulatory compliance certification is performed by this prototype.
+            No automated regulatory compliance certification is performed by this system.
           </div>
         </div>
       </div>

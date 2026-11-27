@@ -1,9 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import ModelInformation from '../components/ModelInformation/ModelInformation';
+import WaterReveal from '../components/WaterReveal/WaterReveal';
+import { triggerWaterRipple } from '../utils/waterRipple';
 import './PageLayout.css';
 
-export default function ModelsPage({ liveModelInfo }) {
+export default function ModelsPage({
+  liveModelInfo,
+  modelsError = '',
+  isLoadingModels = false,
+}) {
   return (
     <div className="page-shell">
       <div className="container">
@@ -16,19 +22,23 @@ export default function ModelsPage({ liveModelInfo }) {
             </span>
           </h1>
           <p className="page-lead">
-            Compare the finalized Phase 4.3 held-out test metrics (N = 656) for
-            Logistic Regression (baseline), Support Vector Machine (RBF kernel),
-            and Random Forest (100 Gini decision trees). Each model reports its own
-            mathematical output without combining them into an unverified ensemble.
+            Compare final held-out test performance (N = 656) across Logistic
+            Regression (linear baseline), Support Vector Machine (RBF kernel), and
+            Random Forest (100 Gini decision trees). Each model reports its native
+            mathematical output independently.
           </p>
         </header>
       </div>
 
-      {/* Reuse verified ModelInformation architecture with live GET /api/models data */}
-      <ModelInformation liveModelInfo={liveModelInfo} embeddedInPage />
+      <ModelInformation
+        liveModelInfo={liveModelInfo}
+        modelsError={modelsError}
+        isLoadingModels={isLoadingModels}
+        embeddedInPage
+      />
 
       <div className="container" style={{ marginTop: '48px' }}>
-        <section className="editorial-block" aria-labelledby="score-distinction-heading">
+        <WaterReveal as="section" className="editorial-block" aria-labelledby="score-distinction-heading">
           <div className="editorial-two-col">
             <span className="mono-label editorial-block-label">Score Semantics</span>
             <div>
@@ -56,13 +66,13 @@ export default function ModelsPage({ liveModelInfo }) {
                       <tr>
                         <td><strong>Support Vector Machine (SVM-3)</strong></td>
                         <td><code>decision_score</code></td>
-                        <td>Raw signed SMO kernel decision score (margin) f(x). Neither a probability nor a geometric distance.</td>
+                        <td>Raw signed kernel decision score (margin) f(x). Neither a probability nor a geometric distance.</td>
                         <td>Class 1 if f(x) ≥ 0</td>
                       </tr>
                       <tr>
                         <td><strong>Random Forest (RF-Base)</strong></td>
                         <td><code>class_1_vote_proportion</code></td>
-                        <td>Uncalibrated fraction of 100 decision trees voting Class 1. Not a post-hoc calibrated probability.</td>
+                        <td>Uncalibrated fraction of 100 decision trees voting Class 1. Not a calibrated probability.</td>
                         <td>Class 1 if vote ≥ 0.50</td>
                       </tr>
                     </tbody>
@@ -71,17 +81,25 @@ export default function ModelsPage({ liveModelInfo }) {
               </div>
 
               <div className="editorial-action-row">
-                <Link to="/assessment" className="btn-editorial-primary">
+                <Link
+                  to="/assessment"
+                  className="btn-editorial-primary"
+                  onClick={triggerWaterRipple}
+                >
                   <span>Evaluate a live sample</span>
                   <span aria-hidden="true">→</span>
                 </Link>
-                <Link to="/standards" className="btn-editorial-secondary">
+                <Link
+                  to="/standards"
+                  className="btn-editorial-secondary"
+                  onClick={triggerWaterRipple}
+                >
                   <span>View NDWQS &amp; WHO standards</span>
                 </Link>
               </div>
             </div>
           </div>
-        </section>
+        </WaterReveal>
       </div>
     </div>
   );
