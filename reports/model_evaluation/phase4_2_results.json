@@ -1,0 +1,1832 @@
+{
+  "majority_reference": {
+    "candidate_id": "REF-Majority",
+    "description": "Naive Majority-Class Reference (Always Predict Non-Potable / 0)",
+    "metrics": {
+      "confusion_matrix": [
+        [
+          320,
+          0
+        ],
+        [
+          204,
+          0
+        ]
+      ],
+      "tn": 320,
+      "fp": 0,
+      "fn": 204,
+      "tp": 0,
+      "accuracy": 0.6106870229007634,
+      "class_0": {
+        "precision": 0.6106870229007634,
+        "recall": 1.0,
+        "f1": 0.7582938388625592,
+        "support": 320
+      },
+      "class_1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 204
+      },
+      "macro_avg": {
+        "precision": 0.3053435114503817,
+        "recall": 0.5,
+        "f1": 0.3791469194312796
+      },
+      "balanced_accuracy": 0.5,
+      "roc_auc": 0.5
+    }
+  },
+  "logistic_regression": {
+    "tuning_experiments": [
+      {
+        "candidate_id": "LR-Base",
+        "pipeline": "Mean",
+        "params": {
+          "id": "LR-Base",
+          "lr": 0.01,
+          "epochs": 1000,
+          "threshold": 0.5
+        },
+        "training_info": {
+          "final_loss": 0.6661235034331325,
+          "n_iter": 1000,
+          "bias": -0.4077080523466748,
+          "weights_l2_norm": 0.1397966497913853,
+          "fit_time_sec": 0.114
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.4816942401960784
+        }
+      },
+      {
+        "candidate_id": "LR-1",
+        "pipeline": "Mean",
+        "params": {
+          "id": "LR-1",
+          "lr": 0.005,
+          "epochs": 2000,
+          "threshold": 0.5
+        },
+        "training_info": {
+          "final_loss": 0.6661236144572049,
+          "n_iter": 2000,
+          "bias": -0.40764918858146054,
+          "weights_l2_norm": 0.13977632051146893,
+          "fit_time_sec": 0.253
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.4816942401960784
+        }
+      },
+      {
+        "candidate_id": "LR-2",
+        "pipeline": "Mean",
+        "params": {
+          "id": "LR-2",
+          "lr": 0.05,
+          "epochs": 1000,
+          "threshold": 0.5
+        },
+        "training_info": {
+          "final_loss": 0.6658962412589446,
+          "n_iter": 1000,
+          "bias": -0.4488798254965552,
+          "weights_l2_norm": 0.15530323326277123,
+          "fit_time_sec": 0.135
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "candidate_id": "LR-3",
+        "pipeline": "Mean",
+        "params": {
+          "id": "LR-3",
+          "lr": 0.1,
+          "epochs": 1000,
+          "threshold": 0.5
+        },
+        "training_info": {
+          "final_loss": 0.6658962412561886,
+          "n_iter": 1000,
+          "bias": -0.44888334238685107,
+          "weights_l2_norm": 0.15530595091895236,
+          "fit_time_sec": 0.104
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "candidate_id": "LR-4",
+        "pipeline": "Mean",
+        "params": {
+          "id": "LR-4",
+          "lr": 0.05,
+          "epochs": 2000,
+          "threshold": 0.5
+        },
+        "training_info": {
+          "final_loss": 0.6658962412561887,
+          "n_iter": 2000,
+          "bias": -0.44888334238234195,
+          "weights_l2_norm": 0.15530595091205804,
+          "fit_time_sec": 0.264
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.48082107843137256
+        }
+      }
+    ],
+    "threshold_analysis": [
+      {
+        "threshold": 0.35,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              48,
+              272
+            ],
+            [
+              29,
+              175
+            ]
+          ],
+          "tn": 48,
+          "fp": 272,
+          "fn": 29,
+          "tp": 175,
+          "accuracy": 0.4255725190839695,
+          "class_0": {
+            "precision": 0.6233766233766234,
+            "recall": 0.15,
+            "f1": 0.24181360201511332,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.39149888143176736,
+            "recall": 0.8578431372549019,
+            "f1": 0.5376344086021505,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.5074377524041953,
+            "recall": 0.503921568627451,
+            "f1": 0.38972400530863194
+          },
+          "balanced_accuracy": 0.503921568627451,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "threshold": 0.38,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              115,
+              205
+            ],
+            [
+              81,
+              123
+            ]
+          ],
+          "tn": 115,
+          "fp": 205,
+          "fn": 81,
+          "tp": 123,
+          "accuracy": 0.4541984732824427,
+          "class_0": {
+            "precision": 0.5867346938775511,
+            "recall": 0.359375,
+            "f1": 0.44573643410852715,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.375,
+            "recall": 0.6029411764705882,
+            "f1": 0.46240601503759393,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.48086734693877553,
+            "recall": 0.4811580882352941,
+            "f1": 0.45407122457306054
+          },
+          "balanced_accuracy": 0.4811580882352941,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "threshold": 0.4,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              195,
+              125
+            ],
+            [
+              132,
+              72
+            ]
+          ],
+          "tn": 195,
+          "fp": 125,
+          "fn": 132,
+          "tp": 72,
+          "accuracy": 0.5095419847328244,
+          "class_0": {
+            "precision": 0.5963302752293578,
+            "recall": 0.609375,
+            "f1": 0.6027820710973725,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.36548223350253806,
+            "recall": 0.35294117647058826,
+            "f1": 0.3591022443890274,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.4809062543659479,
+            "recall": 0.48115808823529416,
+            "f1": 0.4809421577431999
+          },
+          "balanced_accuracy": 0.48115808823529416,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "threshold": 0.42,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              253,
+              67
+            ],
+            [
+              162,
+              42
+            ]
+          ],
+          "tn": 253,
+          "fp": 67,
+          "fn": 162,
+          "tp": 42,
+          "accuracy": 0.5629770992366412,
+          "class_0": {
+            "precision": 0.6096385542168675,
+            "recall": 0.790625,
+            "f1": 0.6884353741496599,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.3853211009174312,
+            "recall": 0.20588235294117646,
+            "f1": 0.268370607028754,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.49747982756714937,
+            "recall": 0.49825367647058827,
+            "f1": 0.478402990589207
+          },
+          "balanced_accuracy": 0.49825367647058827,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "threshold": 0.45,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              301,
+              19
+            ],
+            [
+              193,
+              11
+            ]
+          ],
+          "tn": 301,
+          "fp": 19,
+          "fn": 193,
+          "tp": 11,
+          "accuracy": 0.5954198473282443,
+          "class_0": {
+            "precision": 0.6093117408906883,
+            "recall": 0.940625,
+            "f1": 0.7395577395577395,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.36666666666666664,
+            "recall": 0.05392156862745098,
+            "f1": 0.09401709401709403,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.4879892037786775,
+            "recall": 0.4972732843137255,
+            "f1": 0.41678741678741676
+          },
+          "balanced_accuracy": 0.4972732843137255,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      {
+        "threshold": 0.5,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.48082107843137256
+        }
+      }
+    ],
+    "selected_best": {
+      "candidate_id": "LR-2",
+      "pipeline": "Mean",
+      "params": {
+        "id": "LR-2",
+        "lr": 0.05,
+        "epochs": 1000,
+        "threshold": 0.5
+      },
+      "training_info": {
+        "final_loss": 0.6658962412589446,
+        "n_iter": 1000,
+        "bias": -0.4488798254965552,
+        "weights_l2_norm": 0.15530323326277123,
+        "fit_time_sec": 0.135
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            320,
+            0
+          ],
+          [
+            201,
+            3
+          ]
+        ],
+        "tn": 320,
+        "fp": 0,
+        "fn": 201,
+        "tp": 3,
+        "accuracy": 0.6164122137404581,
+        "class_0": {
+          "precision": 0.6142034548944337,
+          "recall": 1.0,
+          "f1": 0.7609988109393578,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 1.0,
+          "recall": 0.014705882352941176,
+          "f1": 0.028985507246376812,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.8071017274472169,
+          "recall": 0.5073529411764706,
+          "f1": 0.39499215909286733
+        },
+        "balanced_accuracy": 0.5073529411764706,
+        "roc_auc": 0.48082107843137256
+      }
+    }
+  },
+  "svm": {
+    "tuning_experiments": [
+      {
+        "candidate_id": "SVM-Base",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-Base",
+          "C": 1.0,
+          "gamma": "scale",
+          "tol": 0.001,
+          "max_passes": 5,
+          "max_iter": 1000
+        },
+        "training_info": {
+          "converged": false,
+          "n_iter": 1000,
+          "n_passes": 0,
+          "n_updates": 173859,
+          "n_support": 1589,
+          "support_vector_ratio": 0.7581,
+          "bias": -0.029047460441230848,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 89.208
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              293,
+              27
+            ],
+            [
+              143,
+              61
+            ]
+          ],
+          "tn": 293,
+          "fp": 27,
+          "fn": 143,
+          "tp": 61,
+          "accuracy": 0.6755725190839694,
+          "class_0": {
+            "precision": 0.6720183486238532,
+            "recall": 0.915625,
+            "f1": 0.7751322751322751,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6931818181818182,
+            "recall": 0.29901960784313725,
+            "f1": 0.4178082191780822,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6826000834028357,
+            "recall": 0.6073223039215686,
+            "f1": 0.5964702471551786
+          },
+          "balanced_accuracy": 0.6073223039215686,
+          "roc_auc": 0.7001225490196078
+        }
+      },
+      {
+        "candidate_id": "SVM-1",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-1",
+          "C": 0.1,
+          "gamma": "scale",
+          "tol": 0.05,
+          "max_passes": 3,
+          "max_iter": 500
+        },
+        "training_info": {
+          "converged": true,
+          "n_iter": 23,
+          "n_passes": 3,
+          "n_updates": 3268,
+          "n_support": 1680,
+          "support_vector_ratio": 0.8015,
+          "bias": -0.7027951347609174,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 1.732
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              203,
+              1
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 203,
+          "tp": 1,
+          "accuracy": 0.6125954198473282,
+          "class_0": {
+            "precision": 0.6118546845124283,
+            "recall": 1.0,
+            "f1": 0.7591933570581259,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.004901960784313725,
+            "f1": 0.00975609756097561,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8059273422562141,
+            "recall": 0.5024509803921569,
+            "f1": 0.38447472730955073
+          },
+          "balanced_accuracy": 0.5024509803921569,
+          "roc_auc": 0.6822457107843137
+        }
+      },
+      {
+        "candidate_id": "SVM-2",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-2",
+          "C": 0.1,
+          "gamma": "scale",
+          "tol": 0.01,
+          "max_passes": 3,
+          "max_iter": 500
+        },
+        "training_info": {
+          "converged": true,
+          "n_iter": 89,
+          "n_passes": 3,
+          "n_updates": 5609,
+          "n_support": 1691,
+          "support_vector_ratio": 0.8068,
+          "bias": -0.7009209338284021,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 2.818
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              203,
+              1
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 203,
+          "tp": 1,
+          "accuracy": 0.6125954198473282,
+          "class_0": {
+            "precision": 0.6118546845124283,
+            "recall": 1.0,
+            "f1": 0.7591933570581259,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.004901960784313725,
+            "f1": 0.00975609756097561,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8059273422562141,
+            "recall": 0.5024509803921569,
+            "f1": 0.38447472730955073
+          },
+          "balanced_accuracy": 0.5024509803921569,
+          "roc_auc": 0.6855698529411764
+        }
+      },
+      {
+        "candidate_id": "SVM-3",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-3",
+          "C": 1.0,
+          "gamma": "scale",
+          "tol": 0.05,
+          "max_passes": 3,
+          "max_iter": 500
+        },
+        "training_info": {
+          "converged": true,
+          "n_iter": 493,
+          "n_passes": 3,
+          "n_updates": 14441,
+          "n_support": 1592,
+          "support_vector_ratio": 0.7595,
+          "bias": -0.029432072055839142,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 7.911
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              293,
+              27
+            ],
+            [
+              143,
+              61
+            ]
+          ],
+          "tn": 293,
+          "fp": 27,
+          "fn": 143,
+          "tp": 61,
+          "accuracy": 0.6755725190839694,
+          "class_0": {
+            "precision": 0.6720183486238532,
+            "recall": 0.915625,
+            "f1": 0.7751322751322751,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6931818181818182,
+            "recall": 0.29901960784313725,
+            "f1": 0.4178082191780822,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6826000834028357,
+            "recall": 0.6073223039215686,
+            "f1": 0.5964702471551786
+          },
+          "balanced_accuracy": 0.6073223039215686,
+          "roc_auc": 0.6993106617647059
+        }
+      },
+      {
+        "candidate_id": "SVM-4",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-4",
+          "C": 1.0,
+          "gamma": "scale",
+          "tol": 0.01,
+          "max_passes": 3,
+          "max_iter": 500
+        },
+        "training_info": {
+          "converged": false,
+          "n_iter": 500,
+          "n_passes": 0,
+          "n_updates": 43906,
+          "n_support": 1587,
+          "support_vector_ratio": 0.7572,
+          "bias": -0.03930714325620667,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 24.511
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              293,
+              27
+            ],
+            [
+              144,
+              60
+            ]
+          ],
+          "tn": 293,
+          "fp": 27,
+          "fn": 144,
+          "tp": 60,
+          "accuracy": 0.6736641221374046,
+          "class_0": {
+            "precision": 0.6704805491990846,
+            "recall": 0.915625,
+            "f1": 0.774108322324967,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6896551724137931,
+            "recall": 0.29411764705882354,
+            "f1": 0.41237113402061853,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6800678608064389,
+            "recall": 0.6048713235294118,
+            "f1": 0.5932397281727928
+          },
+          "balanced_accuracy": 0.6048713235294118,
+          "roc_auc": 0.6966911764705882
+        }
+      },
+      {
+        "candidate_id": "SVM-5",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-5",
+          "C": 10.0,
+          "gamma": "scale",
+          "tol": 0.01,
+          "max_passes": 3,
+          "max_iter": 300
+        },
+        "training_info": {
+          "converged": false,
+          "n_iter": 300,
+          "n_passes": 0,
+          "n_updates": 183417,
+          "n_support": 1480,
+          "support_vector_ratio": 0.7061,
+          "bias": -0.3183886513931975,
+          "gamma_resolved": 0.1111111111111111,
+          "fit_time_sec": 93.239
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              281,
+              39
+            ],
+            [
+              123,
+              81
+            ]
+          ],
+          "tn": 281,
+          "fp": 39,
+          "fn": 123,
+          "tp": 81,
+          "accuracy": 0.6908396946564885,
+          "class_0": {
+            "precision": 0.6955445544554455,
+            "recall": 0.878125,
+            "f1": 0.776243093922652,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.675,
+            "recall": 0.39705882352941174,
+            "f1": 0.5,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6852722772277228,
+            "recall": 0.6375919117647059,
+            "f1": 0.638121546961326
+          },
+          "balanced_accuracy": 0.6375919117647059,
+          "roc_auc": 0.7010723039215686
+        }
+      },
+      {
+        "candidate_id": "SVM-6",
+        "pipeline": "Mean",
+        "params": {
+          "id": "SVM-6",
+          "C": 1.0,
+          "gamma": 0.05,
+          "tol": 0.01,
+          "max_passes": 3,
+          "max_iter": 500
+        },
+        "training_info": {
+          "converged": false,
+          "n_iter": 500,
+          "n_passes": 0,
+          "n_updates": 23241,
+          "n_support": 1586,
+          "support_vector_ratio": 0.7567,
+          "bias": 0.11485361361162283,
+          "gamma_resolved": 0.05,
+          "fit_time_sec": 13.064
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              305,
+              15
+            ],
+            [
+              157,
+              47
+            ]
+          ],
+          "tn": 305,
+          "fp": 15,
+          "fn": 157,
+          "tp": 47,
+          "accuracy": 0.6717557251908397,
+          "class_0": {
+            "precision": 0.6601731601731602,
+            "recall": 0.953125,
+            "f1": 0.7800511508951407,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.7580645161290323,
+            "recall": 0.23039215686274508,
+            "f1": 0.3533834586466166,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.7091188381510962,
+            "recall": 0.5917585784313726,
+            "f1": 0.5667173047708787
+          },
+          "balanced_accuracy": 0.5917585784313726,
+          "roc_auc": 0.6987285539215686
+        }
+      }
+    ],
+    "selected_best": {
+      "candidate_id": "SVM-5",
+      "pipeline": "Mean",
+      "params": {
+        "id": "SVM-5",
+        "C": 10.0,
+        "gamma": "scale",
+        "tol": 0.01,
+        "max_passes": 3,
+        "max_iter": 300
+      },
+      "training_info": {
+        "converged": false,
+        "n_iter": 300,
+        "n_passes": 0,
+        "n_updates": 183417,
+        "n_support": 1480,
+        "support_vector_ratio": 0.7061,
+        "bias": -0.3183886513931975,
+        "gamma_resolved": 0.1111111111111111,
+        "fit_time_sec": 93.239
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            281,
+            39
+          ],
+          [
+            123,
+            81
+          ]
+        ],
+        "tn": 281,
+        "fp": 39,
+        "fn": 123,
+        "tp": 81,
+        "accuracy": 0.6908396946564885,
+        "class_0": {
+          "precision": 0.6955445544554455,
+          "recall": 0.878125,
+          "f1": 0.776243093922652,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.675,
+          "recall": 0.39705882352941174,
+          "f1": 0.5,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.6852722772277228,
+          "recall": 0.6375919117647059,
+          "f1": 0.638121546961326
+        },
+        "balanced_accuracy": 0.6375919117647059,
+        "roc_auc": 0.7010723039215686
+      }
+    }
+  },
+  "random_forest": {
+    "tuning_experiments": [
+      {
+        "candidate_id": "RF-Base",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-Base",
+          "n_estimators": 100,
+          "max_depth": null,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 15.844,
+          "feature_importances": {
+            "ph": 0.14876,
+            "Hardness": 0.13191,
+            "Solids": 0.12206,
+            "Chloramines": 0.12063,
+            "Sulfate": 0.12738,
+            "Conductivity": 0.09639,
+            "Organic_carbon": 0.08774,
+            "Trihalomethanes": 0.08539,
+            "Turbidity": 0.07973
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              285,
+              35
+            ],
+            [
+              126,
+              78
+            ]
+          ],
+          "tn": 285,
+          "fp": 35,
+          "fn": 126,
+          "tp": 78,
+          "accuracy": 0.6927480916030534,
+          "class_0": {
+            "precision": 0.6934306569343066,
+            "recall": 0.890625,
+            "f1": 0.7797537619699042,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6902654867256637,
+            "recall": 0.38235294117647056,
+            "f1": 0.4921135646687697,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6918480718299851,
+            "recall": 0.6364889705882353,
+            "f1": 0.635933663319337
+          },
+          "balanced_accuracy": 0.6364889705882353,
+          "roc_auc": 0.6887408088235294
+        }
+      },
+      {
+        "candidate_id": "RF-1",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-1",
+          "n_estimators": 100,
+          "max_depth": 12,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 11.241,
+          "feature_importances": {
+            "ph": 0.15066,
+            "Hardness": 0.12888,
+            "Solids": 0.11802,
+            "Chloramines": 0.12095,
+            "Sulfate": 0.14463,
+            "Conductivity": 0.0925,
+            "Organic_carbon": 0.0837,
+            "Trihalomethanes": 0.08194,
+            "Turbidity": 0.0787
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              297,
+              23
+            ],
+            [
+              157,
+              47
+            ]
+          ],
+          "tn": 297,
+          "fp": 23,
+          "fn": 157,
+          "tp": 47,
+          "accuracy": 0.6564885496183206,
+          "class_0": {
+            "precision": 0.6541850220264317,
+            "recall": 0.928125,
+            "f1": 0.7674418604651162,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6714285714285714,
+            "recall": 0.23039215686274508,
+            "f1": 0.3430656934306569,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6628067967275015,
+            "recall": 0.5792585784313725,
+            "f1": 0.5552537769478866
+          },
+          "balanced_accuracy": 0.5792585784313725,
+          "roc_auc": 0.6676011029411765
+        }
+      },
+      {
+        "candidate_id": "RF-2",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-2",
+          "n_estimators": 100,
+          "max_depth": 15,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 13.598,
+          "feature_importances": {
+            "ph": 0.14946,
+            "Hardness": 0.13103,
+            "Solids": 0.12068,
+            "Chloramines": 0.11768,
+            "Sulfate": 0.13392,
+            "Conductivity": 0.09647,
+            "Organic_carbon": 0.0872,
+            "Trihalomethanes": 0.08421,
+            "Turbidity": 0.07935
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              289,
+              31
+            ],
+            [
+              141,
+              63
+            ]
+          ],
+          "tn": 289,
+          "fp": 31,
+          "fn": 141,
+          "tp": 63,
+          "accuracy": 0.6717557251908397,
+          "class_0": {
+            "precision": 0.672093023255814,
+            "recall": 0.903125,
+            "f1": 0.7706666666666666,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6702127659574468,
+            "recall": 0.3088235294117647,
+            "f1": 0.4228187919463087,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6711528946066304,
+            "recall": 0.6059742647058823,
+            "f1": 0.5967427293064876
+          },
+          "balanced_accuracy": 0.6059742647058823,
+          "roc_auc": 0.6719822303921569
+        }
+      },
+      {
+        "candidate_id": "RF-3",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-3",
+          "n_estimators": 100,
+          "max_depth": null,
+          "min_samples_split": 5,
+          "min_samples_leaf": 2,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 15.393,
+          "feature_importances": {
+            "ph": 0.13984,
+            "Hardness": 0.1207,
+            "Solids": 0.1167,
+            "Chloramines": 0.11919,
+            "Sulfate": 0.13058,
+            "Conductivity": 0.09995,
+            "Organic_carbon": 0.09466,
+            "Trihalomethanes": 0.09147,
+            "Turbidity": 0.08691
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              297,
+              23
+            ],
+            [
+              148,
+              56
+            ]
+          ],
+          "tn": 297,
+          "fp": 23,
+          "fn": 148,
+          "tp": 56,
+          "accuracy": 0.6736641221374046,
+          "class_0": {
+            "precision": 0.6674157303370787,
+            "recall": 0.928125,
+            "f1": 0.7764705882352941,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.7088607594936709,
+            "recall": 0.27450980392156865,
+            "f1": 0.39575971731448767,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6881382449153748,
+            "recall": 0.6013174019607843,
+            "f1": 0.5861151527748909
+          },
+          "balanced_accuracy": 0.6013174019607843,
+          "roc_auc": 0.6795955882352941
+        }
+      },
+      {
+        "candidate_id": "RF-4",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-4",
+          "n_estimators": 100,
+          "max_depth": null,
+          "min_samples_split": 2,
+          "min_samples_leaf": 4,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 12.592,
+          "feature_importances": {
+            "ph": 0.13786,
+            "Hardness": 0.12174,
+            "Solids": 0.11282,
+            "Chloramines": 0.12019,
+            "Sulfate": 0.13709,
+            "Conductivity": 0.0984,
+            "Organic_carbon": 0.093,
+            "Trihalomethanes": 0.09314,
+            "Turbidity": 0.08576
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              300,
+              20
+            ],
+            [
+              145,
+              59
+            ]
+          ],
+          "tn": 300,
+          "fp": 20,
+          "fn": 145,
+          "tp": 59,
+          "accuracy": 0.6851145038167938,
+          "class_0": {
+            "precision": 0.6741573033707865,
+            "recall": 0.9375,
+            "f1": 0.7843137254901961,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.7468354430379747,
+            "recall": 0.28921568627450983,
+            "f1": 0.41696113074204944,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.7104963732043805,
+            "recall": 0.6133578431372549,
+            "f1": 0.6006374281161228
+          },
+          "balanced_accuracy": 0.6133578431372549,
+          "roc_auc": 0.6891390931372549
+        }
+      },
+      {
+        "candidate_id": "RF-5",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-5",
+          "n_estimators": 100,
+          "max_depth": null,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1,
+          "max_features": 4
+        },
+        "training_info": {
+          "n_estimators": 100,
+          "fit_time_sec": 20.494,
+          "feature_importances": {
+            "ph": 0.15667,
+            "Hardness": 0.13346,
+            "Solids": 0.11974,
+            "Chloramines": 0.12205,
+            "Sulfate": 0.12598,
+            "Conductivity": 0.09478,
+            "Organic_carbon": 0.08957,
+            "Trihalomethanes": 0.08013,
+            "Turbidity": 0.07761
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              281,
+              39
+            ],
+            [
+              127,
+              77
+            ]
+          ],
+          "tn": 281,
+          "fp": 39,
+          "fn": 127,
+          "tp": 77,
+          "accuracy": 0.683206106870229,
+          "class_0": {
+            "precision": 0.6887254901960784,
+            "recall": 0.878125,
+            "f1": 0.771978021978022,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6637931034482759,
+            "recall": 0.37745098039215685,
+            "f1": 0.48125000000000007,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6762592968221772,
+            "recall": 0.6277879901960784,
+            "f1": 0.626614010989011
+          },
+          "balanced_accuracy": 0.6277879901960784,
+          "roc_auc": 0.7090533088235295
+        }
+      },
+      {
+        "candidate_id": "RF-6",
+        "pipeline": "Mean",
+        "params": {
+          "id": "RF-6",
+          "n_estimators": 150,
+          "max_depth": null,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "training_info": {
+          "n_estimators": 150,
+          "fit_time_sec": 59.174,
+          "feature_importances": {
+            "ph": 0.14968,
+            "Hardness": 0.1315,
+            "Solids": 0.1212,
+            "Chloramines": 0.11961,
+            "Sulfate": 0.12622,
+            "Conductivity": 0.09809,
+            "Organic_carbon": 0.08679,
+            "Trihalomethanes": 0.08571,
+            "Turbidity": 0.0812
+          }
+        },
+        "metrics": {
+          "confusion_matrix": [
+            [
+              284,
+              36
+            ],
+            [
+              127,
+              77
+            ]
+          ],
+          "tn": 284,
+          "fp": 36,
+          "fn": 127,
+          "tp": 77,
+          "accuracy": 0.6889312977099237,
+          "class_0": {
+            "precision": 0.6909975669099757,
+            "recall": 0.8875,
+            "f1": 0.7770177838577291,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6814159292035398,
+            "recall": 0.37745098039215685,
+            "f1": 0.4858044164037854,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6862067480567577,
+            "recall": 0.6324754901960784,
+            "f1": 0.6314111001307573
+          },
+          "balanced_accuracy": 0.6324754901960784,
+          "roc_auc": 0.696813725490196
+        }
+      }
+    ],
+    "selected_best": {
+      "candidate_id": "RF-5",
+      "pipeline": "Mean",
+      "params": {
+        "id": "RF-5",
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": 4
+      },
+      "training_info": {
+        "n_estimators": 100,
+        "fit_time_sec": 20.494,
+        "feature_importances": {
+          "ph": 0.15667,
+          "Hardness": 0.13346,
+          "Solids": 0.11974,
+          "Chloramines": 0.12205,
+          "Sulfate": 0.12598,
+          "Conductivity": 0.09478,
+          "Organic_carbon": 0.08957,
+          "Trihalomethanes": 0.08013,
+          "Turbidity": 0.07761
+        }
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            281,
+            39
+          ],
+          [
+            127,
+            77
+          ]
+        ],
+        "tn": 281,
+        "fp": 39,
+        "fn": 127,
+        "tp": 77,
+        "accuracy": 0.683206106870229,
+        "class_0": {
+          "precision": 0.6887254901960784,
+          "recall": 0.878125,
+          "f1": 0.771978021978022,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.6637931034482759,
+          "recall": 0.37745098039215685,
+          "f1": 0.48125000000000007,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.6762592968221772,
+          "recall": 0.6277879901960784,
+          "f1": 0.626614010989011
+        },
+        "balanced_accuracy": 0.6277879901960784,
+        "roc_auc": 0.7090533088235295
+      }
+    }
+  },
+  "imputation_strategy_comparison": {
+    "Logistic Regression": {
+      "Pipeline_A_Mean": {
+        "fit_time_sec": 0.463,
+        "converged": true,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.48082107843137256
+        }
+      },
+      "Pipeline_B_Median": {
+        "fit_time_sec": 0.41,
+        "converged": true,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              320,
+              0
+            ],
+            [
+              201,
+              3
+            ]
+          ],
+          "tn": 320,
+          "fp": 0,
+          "fn": 201,
+          "tp": 3,
+          "accuracy": 0.6164122137404581,
+          "class_0": {
+            "precision": 0.6142034548944337,
+            "recall": 1.0,
+            "f1": 0.7609988109393578,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 1.0,
+            "recall": 0.014705882352941176,
+            "f1": 0.028985507246376812,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.8071017274472169,
+            "recall": 0.5073529411764706,
+            "f1": 0.39499215909286733
+          },
+          "balanced_accuracy": 0.5073529411764706,
+          "roc_auc": 0.4807444852941177
+        }
+      }
+    },
+    "SVM": {
+      "Pipeline_A_Mean": {
+        "fit_time_sec": 216.398,
+        "converged": false,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              281,
+              39
+            ],
+            [
+              123,
+              81
+            ]
+          ],
+          "tn": 281,
+          "fp": 39,
+          "fn": 123,
+          "tp": 81,
+          "accuracy": 0.6908396946564885,
+          "class_0": {
+            "precision": 0.6955445544554455,
+            "recall": 0.878125,
+            "f1": 0.776243093922652,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.675,
+            "recall": 0.39705882352941174,
+            "f1": 0.5,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6852722772277228,
+            "recall": 0.6375919117647059,
+            "f1": 0.638121546961326
+          },
+          "balanced_accuracy": 0.6375919117647059,
+          "roc_auc": 0.7010723039215686
+        }
+      },
+      "Pipeline_B_Median": {
+        "fit_time_sec": 225.678,
+        "converged": false,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              282,
+              38
+            ],
+            [
+              124,
+              80
+            ]
+          ],
+          "tn": 282,
+          "fp": 38,
+          "fn": 124,
+          "tp": 80,
+          "accuracy": 0.6908396946564885,
+          "class_0": {
+            "precision": 0.6945812807881774,
+            "recall": 0.88125,
+            "f1": 0.7768595041322314,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6779661016949152,
+            "recall": 0.39215686274509803,
+            "f1": 0.49689440993788825,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6862736912415464,
+            "recall": 0.636703431372549,
+            "f1": 0.6368769570350599
+          },
+          "balanced_accuracy": 0.636703431372549,
+          "roc_auc": 0.7011642156862745
+        }
+      }
+    },
+    "Random Forest": {
+      "Pipeline_A_Mean": {
+        "fit_time_sec": 51.244,
+        "converged": true,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              281,
+              39
+            ],
+            [
+              127,
+              77
+            ]
+          ],
+          "tn": 281,
+          "fp": 39,
+          "fn": 127,
+          "tp": 77,
+          "accuracy": 0.683206106870229,
+          "class_0": {
+            "precision": 0.6887254901960784,
+            "recall": 0.878125,
+            "f1": 0.771978021978022,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6637931034482759,
+            "recall": 0.37745098039215685,
+            "f1": 0.48125000000000007,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6762592968221772,
+            "recall": 0.6277879901960784,
+            "f1": 0.626614010989011
+          },
+          "balanced_accuracy": 0.6277879901960784,
+          "roc_auc": 0.7090533088235295
+        }
+      },
+      "Pipeline_B_Median": {
+        "fit_time_sec": 48.411,
+        "converged": true,
+        "metrics": {
+          "confusion_matrix": [
+            [
+              282,
+              38
+            ],
+            [
+              131,
+              73
+            ]
+          ],
+          "tn": 282,
+          "fp": 38,
+          "fn": 131,
+          "tp": 73,
+          "accuracy": 0.6774809160305344,
+          "class_0": {
+            "precision": 0.6828087167070218,
+            "recall": 0.88125,
+            "f1": 0.7694406548431105,
+            "support": 320
+          },
+          "class_1": {
+            "precision": 0.6576576576576577,
+            "recall": 0.35784313725490197,
+            "f1": 0.4634920634920635,
+            "support": 204
+          },
+          "macro_avg": {
+            "precision": 0.6702331871823397,
+            "recall": 0.6195465686274509,
+            "f1": 0.616466359167587
+          },
+          "balanced_accuracy": 0.6195465686274509,
+          "roc_auc": 0.7063648897058824
+        }
+      }
+    }
+  }
+}
