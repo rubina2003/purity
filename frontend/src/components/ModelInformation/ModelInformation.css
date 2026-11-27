@@ -1,0 +1,211 @@
+.models-section {
+  padding: 104px 0;
+  background: var(--page-bg);
+  border-top: 1px solid var(--hairline-light);
+}
+
+.models-header-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 40px;
+  align-items: end;
+  margin-bottom: 48px;
+}
+
+.models-kicker {
+  color: var(--accent-blue);
+  display: block;
+  margin-bottom: 10px;
+}
+
+.models-title {
+  font-size: clamp(1.95rem, 3.4vw, 2.95rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--text-on-light);
+}
+
+.models-intro {
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--text-on-light-muted);
+}
+
+/* Dataset & Live Bundle Metadata Strip */
+.models-dataset-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--white);
+  border: 1px solid var(--hairline-light);
+  border-radius: 16px;
+  margin-bottom: 28px;
+  overflow: hidden;
+}
+
+.models-dataset-cell {
+  padding: 20px 22px;
+  border-right: 1px solid var(--hairline-light);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.models-dataset-cell:last-child {
+  border-right: none;
+}
+
+.models-dataset-val {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-on-light);
+  letter-spacing: -0.015em;
+}
+
+.models-dataset-sub {
+  font-size: 0.78rem;
+  color: var(--text-on-light-muted);
+}
+
+/* 3 Independent Classifier Cards */
+.models-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.model-spec-card {
+  background: var(--white);
+  border: 1px solid var(--hairline-light);
+  border-radius: var(--radius-card);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.model-spec-eyebrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-blue);
+  margin-bottom: 10px;
+}
+
+.model-spec-name {
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-on-light);
+  margin-bottom: 6px;
+}
+
+.model-spec-role {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--accent-blue);
+  margin-bottom: 14px;
+}
+
+.model-spec-desc {
+  font-size: 0.87rem;
+  line-height: 1.58;
+  color: var(--text-on-light-muted);
+  margin-bottom: 14px;
+}
+
+.model-spec-output-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--page-bg);
+  border: 1px solid var(--hairline-light);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-on-light-muted);
+}
+
+.model-metrics-table {
+  border-top: 1px solid var(--hairline-light);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.model-metric-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.84rem;
+}
+
+.model-metric-key {
+  color: var(--text-on-light-muted);
+}
+
+.model-metric-val {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text-on-light);
+}
+
+.model-confusion-line {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--hairline-light);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-on-light-subtle);
+}
+
+.models-independence-note {
+  margin-top: 24px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-on-light-muted);
+}
+
+@media (max-width: 1040px) {
+  .models-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .models-header-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .models-dataset-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .models-dataset-cell:nth-child(2) {
+    border-right: none;
+  }
+
+  .models-dataset-cell:nth-child(1),
+  .models-dataset-cell:nth-child(2) {
+    border-bottom: 1px solid var(--hairline-light);
+  }
+}
+
+@media (max-width: 600px) {
+  .models-section {
+    padding: 76px 0;
+  }
+
+  .models-dataset-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .models-dataset-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--hairline-light);
+  }
+
+  .models-dataset-cell:last-child {
+    border-bottom: none;
+  }
+}

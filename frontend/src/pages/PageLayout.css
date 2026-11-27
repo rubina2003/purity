@@ -1,0 +1,323 @@
+/* Shared editorial page scaffolding for dedicated inner routes */
+.page-shell {
+  padding-top: 132px;
+  padding-bottom: 108px;
+  background: var(--page-bg);
+  min-height: 75vh;
+}
+
+.page-hero-band {
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--hairline-light);
+  margin-bottom: 56px;
+}
+
+.page-eyebrow {
+  color: var(--accent-blue);
+  display: block;
+  margin-bottom: 14px;
+}
+
+.page-title {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(2.15rem, 4.4vw, 3.65rem);
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: var(--text-on-light);
+  max-width: 820px;
+  margin-bottom: 20px;
+}
+
+.page-lead {
+  font-size: clamp(1rem, 1.25vw, 1.14rem);
+  line-height: 1.66;
+  color: var(--text-on-light-muted);
+  max-width: 700px;
+}
+
+.editorial-block {
+  padding: 48px 0;
+  border-bottom: 1px solid var(--hairline-light);
+}
+
+.editorial-block:first-of-type {
+  padding-top: 0;
+}
+
+.editorial-block:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.editorial-two-col {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.editorial-block-label {
+  color: var(--accent-blue);
+  padding-top: 4px;
+}
+
+.editorial-block-title {
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  line-height: 1.18;
+  color: var(--text-on-light);
+  margin-bottom: 16px;
+}
+
+.editorial-prose {
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--text-on-light-muted);
+  max-width: 720px;
+  margin-bottom: 18px;
+}
+
+.editorial-prose:last-child {
+  margin-bottom: 0;
+}
+
+.editorial-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.editorial-stat-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--hairline-light);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editorial-stat-num {
+  font-family: var(--font-mono);
+  font-size: 1.32rem;
+  font-weight: 500;
+  color: var(--text-on-light);
+}
+
+.editorial-stat-desc {
+  font-size: 0.8rem;
+  color: var(--text-on-light-muted);
+}
+
+.editorial-steps-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.editorial-step-item {
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--hairline-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editorial-step-title {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-on-light);
+}
+
+.editorial-step-body {
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--text-on-light-muted);
+}
+
+.editorial-table-wrap {
+  background: var(--white);
+  border: 1px solid var(--hairline-light);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.editorial-table-scroll {
+  overflow-x: auto;
+}
+
+.editorial-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 620px;
+}
+
+.editorial-table th {
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-on-light-subtle);
+  background: rgba(241, 244, 250, 0.72);
+  border-bottom: 1px solid var(--hairline-light);
+}
+
+.editorial-table td {
+  padding: 14px 18px;
+  font-size: 0.88rem;
+  color: var(--text-on-light);
+  border-bottom: 1px solid var(--hairline-light);
+  vertical-align: top;
+}
+
+.editorial-table tr:last-child td {
+  border-bottom: none;
+}
+
+.editorial-callout {
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1px solid var(--hairline-light-strong);
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: var(--text-on-light-muted);
+  margin-top: 20px;
+}
+
+.editorial-action-row {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Mobile-specific dedicated card view for Standards table */
+.standards-mobile-cards {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .page-shell {
+    padding-top: 90px;
+    padding-bottom: 72px;
+  }
+
+  .page-hero-band {
+    padding-bottom: 32px;
+    margin-bottom: 36px;
+  }
+
+  .page-title {
+    font-size: clamp(1.95rem, 8.2vw, 2.65rem);
+  }
+
+  .editorial-block {
+    padding: 34px 0;
+  }
+
+  .editorial-two-col {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .editorial-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .editorial-steps-list {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .editorial-action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .editorial-action-row > a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .standards-desktop-table {
+    display: none;
+  }
+
+  .standards-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .standard-mobile-card {
+    padding: 18px;
+    border-radius: 16px;
+    background: var(--white);
+    border: 1px solid var(--hairline-light);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .standard-mobile-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .standard-mobile-card-title {
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: var(--text-on-light);
+  }
+
+  .standard-mobile-card-unit {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-on-light-subtle);
+  }
+
+  .standard-mobile-limits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--page-bg);
+  }
+
+  .standard-mobile-limit-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-on-light-subtle);
+    margin-bottom: 2px;
+  }
+
+  .standard-mobile-limit-val {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent-blue);
+  }
+
+  .standard-mobile-relation {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-on-light-muted);
+  }
+}

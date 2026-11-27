@@ -1,0 +1,187 @@
+.footer-shell {
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--radius-hero) var(--radius-hero) 0 0;
+  padding-top: 84px;
+  overflow: hidden;
+  position: relative;
+}
+
+.footer-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 0.65fr);
+  gap: 48px;
+  padding-bottom: 56px;
+  border-bottom: 1px solid var(--hairline-dark);
+}
+
+.footer-kicker {
+  color: var(--sky);
+  display: block;
+  margin-bottom: 14px;
+}
+
+.footer-about-title {
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  margin-bottom: 16px;
+}
+
+.footer-about-copy {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-on-dark);
+  max-width: 440px;
+}
+
+/* Live Health Readout Panel */
+.footer-health-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(11, 27, 116, 0.28);
+  border: 1px solid var(--hairline-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-health-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.82rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline-dark);
+}
+
+.footer-health-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.footer-health-key {
+  color: var(--text-on-dark-muted);
+}
+
+.footer-health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.status-dot--ok {
+  background: var(--success);
+  box-shadow: 0 0 10px rgba(143, 227, 184, 0.65);
+}
+
+.status-dot--warn {
+  background: var(--sky);
+}
+
+.status-dot--down {
+  background: #F48B98;
+}
+
+.footer-nav-heading {
+  color: var(--sky);
+  display: block;
+  margin-bottom: 16px;
+}
+
+.footer-nav-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-nav-link {
+  font-size: 0.92rem;
+  color: var(--text-on-dark);
+  transition: color var(--transition-fast);
+}
+
+.footer-nav-link:hover {
+  color: var(--white);
+}
+
+/* Disclaimer & Meta Row */
+.footer-disclaimer-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 28px 0 36px;
+  flex-wrap: wrap;
+}
+
+.footer-disclaimer-text {
+  max-width: 660px;
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: var(--text-on-dark);
+}
+
+.footer-academic-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+  text-align: right;
+}
+
+/* Oversized Clipped Fading Purity Wordmark */
+.footer-wordmark-wrap {
+  width: 100%;
+  overflow: hidden;
+  padding: 0 12px;
+  margin-bottom: -0.18em;
+  user-select: none;
+  pointer-events: none;
+}
+
+.footer-wordmark {
+  display: block;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: clamp(5.2rem, 21.5vw, 19.5rem);
+  line-height: 0.84;
+  letter-spacing: -0.055em;
+  background: linear-gradient(
+    180deg,
+    rgba(191, 214, 255, 0.24) 0%,
+    rgba(157, 187, 255, 0.11) 46%,
+    rgba(5, 11, 42, 0.02) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (max-width: 960px) {
+  .footer-shell {
+    padding-top: 64px;
+  }
+
+  .footer-top-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .footer-academic-meta {
+    text-align: left;
+  }
+}
