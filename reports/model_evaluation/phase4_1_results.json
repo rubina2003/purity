@@ -1,0 +1,471 @@
+{
+  "partitions": {
+    "dataset_total": {
+      "total": 3276,
+      "class_0": 1998,
+      "class_1": 1278,
+      "class_0_pct": 60.99,
+      "class_1_pct": 39.01
+    },
+    "outer_train": {
+      "total": 2620,
+      "class_0": 1598,
+      "class_1": 1022,
+      "class_0_pct": 60.99,
+      "class_1_pct": 39.01
+    },
+    "outer_test_reserved": {
+      "total": 656,
+      "class_0": 400,
+      "class_1": 256,
+      "class_0_pct": 60.98,
+      "class_1_pct": 39.02
+    },
+    "inner_train": {
+      "total": 2096,
+      "class_0": 1278,
+      "class_1": 818,
+      "class_0_pct": 60.97,
+      "class_1_pct": 39.03
+    },
+    "validation": {
+      "total": 524,
+      "class_0": 320,
+      "class_1": 204,
+      "class_0_pct": 61.07,
+      "class_1_pct": 38.93
+    }
+  },
+  "preprocessing": {
+    "pipeline_a_mean": {
+      "imputation_statistics": {
+        "ph": 7.12293555931088,
+        "Hardness": 196.10034954396062,
+        "Solids": 22000.771781521864,
+        "Chloramines": 7.095701734467204,
+        "Sulfate": 334.08142669499415,
+        "Conductivity": 426.4072642818438,
+        "Organic_carbon": 14.259104583786815,
+        "Trihalomethanes": 66.59510221845349,
+        "Turbidity": 3.9693586638325242
+      },
+      "scaler_mean": {
+        "ph": 7.12293555931088,
+        "Hardness": 196.10034954396062,
+        "Solids": 22000.771781521864,
+        "Chloramines": 7.095701734467204,
+        "Sulfate": 334.0814266949941,
+        "Conductivity": 426.4072642818438,
+        "Organic_carbon": 14.259104583786815,
+        "Trihalomethanes": 66.5951022184535,
+        "Turbidity": 3.9693586638325242
+      },
+      "scaler_std": {
+        "ph": 1.429835191131343,
+        "Hardness": 32.42211565869001,
+        "Solids": 8872.860214846341,
+        "Chloramines": 1.5983241792861176,
+        "Sulfate": 36.11334598534157,
+        "Conductivity": 79.25435899877297,
+        "Organic_carbon": 3.2706985828225683,
+        "Trihalomethanes": 15.558471122934092,
+        "Turbidity": 0.7766753370176526
+      }
+    },
+    "pipeline_b_median": {
+      "imputation_statistics": {
+        "ph": 7.107720018326669,
+        "Hardness": 196.89715396779226,
+        "Solids": 20966.65945926222,
+        "Chloramines": 7.101170128112058,
+        "Sulfate": 333.07345498519453,
+        "Conductivity": 422.0332832894046,
+        "Organic_carbon": 14.214807990153929,
+        "Trihalomethanes": 66.82012406162275,
+        "Turbidity": 3.9470637057478273
+      },
+      "scaler_mean": {
+        "ph": 7.120670650538421,
+        "Hardness": 196.10034954396062,
+        "Solids": 22000.771781521864,
+        "Chloramines": 7.095701734467204,
+        "Sulfate": 333.8467462587431,
+        "Conductivity": 426.4072642818438,
+        "Organic_carbon": 14.259104583786815,
+        "Trihalomethanes": 66.60637478216188,
+        "Turbidity": 3.9693586638325242
+      },
+      "scaler_std": {
+        "ph": 1.429845448220929,
+        "Hardness": 32.42211565869001,
+        "Solids": 8872.860214846341,
+        "Chloramines": 1.5983241792861176,
+        "Sulfate": 36.115858491671105,
+        "Conductivity": 79.25435899877297,
+        "Organic_carbon": 3.2706985828225683,
+        "Trihalomethanes": 15.558548556518517,
+        "Turbidity": 0.7766753370176526
+      }
+    }
+  },
+  "experiments": {
+    "A1": {
+      "experiment_id": "A1",
+      "imputation": "Mean",
+      "classifier": "Logistic Regression",
+      "model_info": {
+        "learning_rate": 0.01,
+        "epochs": 1000,
+        "threshold": 0.5,
+        "n_iter": 1000,
+        "final_loss": 0.6661235034331325,
+        "weights": [
+          -0.026168753224786068,
+          -0.05257564707776823,
+          0.055790261076664266,
+          0.09210110640888657,
+          -0.0465350659577503,
+          -0.03419837572802193,
+          -0.031118257984993312,
+          -0.004123944707966923,
+          -0.013361877976689408
+        ],
+        "bias": -0.4077080523466748,
+        "fit_duration_sec": 0.15
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            320,
+            0
+          ],
+          [
+            201,
+            3
+          ]
+        ],
+        "tn": 320,
+        "fp": 0,
+        "fn": 201,
+        "tp": 3,
+        "accuracy": 0.6164122137404581,
+        "class_0": {
+          "precision": 0.6142034548944337,
+          "recall": 1.0,
+          "f1": 0.7609988109393578,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 1.0,
+          "recall": 0.014705882352941176,
+          "f1": 0.028985507246376812,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.8071017274472169,
+          "recall": 0.5073529411764706,
+          "f1": 0.39499215909286733
+        },
+        "balanced_accuracy": 0.5073529411764706,
+        "roc_auc": 0.4816942401960784
+      }
+    },
+    "A2": {
+      "experiment_id": "A2",
+      "imputation": "Mean",
+      "classifier": "SVM",
+      "model_info": {
+        "C": 1.0,
+        "kernel": "rbf",
+        "gamma_config": "scale",
+        "gamma_resolved": 0.1111111111111111,
+        "tol": 0.001,
+        "max_passes": 5,
+        "max_iter": 1000,
+        "n_iter": 1000,
+        "n_passes": 0,
+        "n_updates": 173859,
+        "n_support": 1589,
+        "converged": false,
+        "bias": -0.029047460441230848,
+        "fit_duration_sec": 195.435
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            293,
+            27
+          ],
+          [
+            143,
+            61
+          ]
+        ],
+        "tn": 293,
+        "fp": 27,
+        "fn": 143,
+        "tp": 61,
+        "accuracy": 0.6755725190839694,
+        "class_0": {
+          "precision": 0.6720183486238532,
+          "recall": 0.915625,
+          "f1": 0.7751322751322751,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.6931818181818182,
+          "recall": 0.29901960784313725,
+          "f1": 0.4178082191780822,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.6826000834028357,
+          "recall": 0.6073223039215686,
+          "f1": 0.5964702471551786
+        },
+        "balanced_accuracy": 0.6073223039215686,
+        "roc_auc": 0.7001225490196078
+      }
+    },
+    "A3": {
+      "experiment_id": "A3",
+      "imputation": "Mean",
+      "classifier": "Random Forest",
+      "model_info": {
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt",
+        "random_state": 42,
+        "feature_importances": {
+          "ph": 0.14876143107124376,
+          "Hardness": 0.13191243442338044,
+          "Solids": 0.1220603000378846,
+          "Chloramines": 0.12062998641846437,
+          "Sulfate": 0.12737950387328809,
+          "Conductivity": 0.09638893673550096,
+          "Organic_carbon": 0.08774134099269139,
+          "Trihalomethanes": 0.08539174395361597,
+          "Turbidity": 0.0797343224939304
+        },
+        "fit_duration_sec": 30.403
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            285,
+            35
+          ],
+          [
+            126,
+            78
+          ]
+        ],
+        "tn": 285,
+        "fp": 35,
+        "fn": 126,
+        "tp": 78,
+        "accuracy": 0.6927480916030534,
+        "class_0": {
+          "precision": 0.6934306569343066,
+          "recall": 0.890625,
+          "f1": 0.7797537619699042,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.6902654867256637,
+          "recall": 0.38235294117647056,
+          "f1": 0.4921135646687697,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.6918480718299851,
+          "recall": 0.6364889705882353,
+          "f1": 0.635933663319337
+        },
+        "balanced_accuracy": 0.6364889705882353,
+        "roc_auc": 0.6887408088235294
+      }
+    },
+    "B1": {
+      "experiment_id": "B1",
+      "imputation": "Median",
+      "classifier": "Logistic Regression",
+      "model_info": {
+        "learning_rate": 0.01,
+        "epochs": 1000,
+        "threshold": 0.5,
+        "n_iter": 1000,
+        "final_loss": 0.6661262845186501,
+        "weights": [
+          -0.025947904078715462,
+          -0.052589555574116584,
+          0.05583109554582255,
+          0.09210535156156713,
+          -0.04642260768460546,
+          -0.034203874112937266,
+          -0.03110245022624929,
+          -0.004392293984852553,
+          -0.013353852435971423
+        ],
+        "bias": -0.4077066676134434,
+        "fit_duration_sec": 0.349
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            320,
+            0
+          ],
+          [
+            201,
+            3
+          ]
+        ],
+        "tn": 320,
+        "fp": 0,
+        "fn": 201,
+        "tp": 3,
+        "accuracy": 0.6164122137404581,
+        "class_0": {
+          "precision": 0.6142034548944337,
+          "recall": 1.0,
+          "f1": 0.7609988109393578,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 1.0,
+          "recall": 0.014705882352941176,
+          "f1": 0.028985507246376812,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.8071017274472169,
+          "recall": 0.5073529411764706,
+          "f1": 0.39499215909286733
+        },
+        "balanced_accuracy": 0.5073529411764706,
+        "roc_auc": 0.48134191176470587
+      }
+    },
+    "B2": {
+      "experiment_id": "B2",
+      "imputation": "Median",
+      "classifier": "SVM",
+      "model_info": {
+        "C": 1.0,
+        "kernel": "rbf",
+        "gamma_config": "scale",
+        "gamma_resolved": 0.1111111111111111,
+        "tol": 0.001,
+        "max_passes": 5,
+        "max_iter": 1000,
+        "n_iter": 1000,
+        "n_passes": 0,
+        "n_updates": 163386,
+        "n_support": 1587,
+        "converged": false,
+        "bias": -0.030062862970086847,
+        "fit_duration_sec": 163.555
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            293,
+            27
+          ],
+          [
+            143,
+            61
+          ]
+        ],
+        "tn": 293,
+        "fp": 27,
+        "fn": 143,
+        "tp": 61,
+        "accuracy": 0.6755725190839694,
+        "class_0": {
+          "precision": 0.6720183486238532,
+          "recall": 0.915625,
+          "f1": 0.7751322751322751,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.6931818181818182,
+          "recall": 0.29901960784313725,
+          "f1": 0.4178082191780822,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.6826000834028357,
+          "recall": 0.6073223039215686,
+          "f1": 0.5964702471551786
+        },
+        "balanced_accuracy": 0.6073223039215686,
+        "roc_auc": 0.6994332107843138
+      }
+    },
+    "B3": {
+      "experiment_id": "B3",
+      "imputation": "Median",
+      "classifier": "Random Forest",
+      "model_info": {
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt",
+        "random_state": 42,
+        "feature_importances": {
+          "ph": 0.14791832995261783,
+          "Hardness": 0.13053323697703137,
+          "Solids": 0.12171864649958192,
+          "Chloramines": 0.12021752713311637,
+          "Sulfate": 0.12743763197778304,
+          "Conductivity": 0.09685988513843322,
+          "Organic_carbon": 0.08820073449091922,
+          "Trihalomethanes": 0.08663796508427772,
+          "Turbidity": 0.08047604274623935
+        },
+        "fit_duration_sec": 31.876
+      },
+      "metrics": {
+        "confusion_matrix": [
+          [
+            282,
+            38
+          ],
+          [
+            129,
+            75
+          ]
+        ],
+        "tn": 282,
+        "fp": 38,
+        "fn": 129,
+        "tp": 75,
+        "accuracy": 0.6812977099236641,
+        "class_0": {
+          "precision": 0.6861313868613139,
+          "recall": 0.88125,
+          "f1": 0.7715458276333791,
+          "support": 320
+        },
+        "class_1": {
+          "precision": 0.6637168141592921,
+          "recall": 0.36764705882352944,
+          "f1": 0.47318611987381715,
+          "support": 204
+        },
+        "macro_avg": {
+          "precision": 0.674924100510303,
+          "recall": 0.6244485294117648,
+          "f1": 0.6223659737535981
+        },
+        "balanced_accuracy": 0.6244485294117648,
+        "roc_auc": 0.7052236519607843
+      }
+    }
+  }
+}
