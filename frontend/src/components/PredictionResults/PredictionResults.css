@@ -205,8 +205,28 @@
   gap: 8px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 820px) {
   .results-panel {
-    padding: 22px 18px;
+    padding: 20px 16px;
+    gap: 16px;
+  }
+
+  .model-result-card {
+    padding: 16px 14px;
+  }
+
+  .model-result-top {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .model-score-row {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .model-score-value {
+    margin-left: auto;
+    font-size: 0.86rem;
   }
 }

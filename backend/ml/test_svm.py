@@ -13,13 +13,19 @@ Strict Constraints:
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 import unittest
 
 import numpy as np
 import pandas as pd
 
+from backend.ml.data_split import stratified_train_test_split
 from backend.ml.eda import CANONICAL_FEATURES, TARGET_COLUMN
+from backend.ml.imputation import ManualImputer
+from backend.ml.scaling import ManualStandardScaler
+from backend.ml.serialization import deserialize_svm
 from backend.ml.svm import ManualSVM
 
 
@@ -681,6 +687,255 @@ class TestManualSVM(unittest.TestCase):
         self.assertEqual(preds[0], 0)
         self.assertEqual(preds[1], 1)
         self.assertEqual(preds[2], 1)
+
+    # -------------------------------------------------------------------------
+    # Stage 3 Correctness & Numerical Hygiene Tests (Requirements 37 - 48)
+    # -------------------------------------------------------------------------
+
+    def test_37_rejects_boolean_features_in_fit(self) -> None:
+        """Stage 3: Verify standard boolean feature columns are rejected during fit()."""
+        X_bool = pd.DataFrame({
+            "f1": [True, False, True, False],
+            "f2": [1.0, 2.0, 3.0, 4.0],
+        })
+        y = pd.Series([0, 0, 1, 1])
+
+        with self.assertRaises(TypeError):
+            ManualSVM(kernel="linear", max_iter=20).fit(X_bool, y)
+
+    def test_38_rejects_boolean_features_in_inference(self) -> None:
+        """Stage 3: Verify standard boolean feature columns are rejected in decision_function() and predict()."""
+        X_train = pd.DataFrame({"f1": [0.0, 1.0, 4.0, 5.0], "f2": [1.0, 0.5, 4.5, 5.0]})
+        y_train = pd.Series([0, 0, 1, 1])
+        clf = ManualSVM(kernel="linear", max_iter=50).fit(X_train, y_train)
+
+        X_bool_inf = pd.DataFrame({"f1": [True, False], "f2": [1.0, 2.0]})
+        with self.assertRaises(TypeError):
+            clf.decision_function(X_bool_inf)
+        with self.assertRaises(TypeError):
+            clf.predict(X_bool_inf)
+
+    def test_39_rejects_nullable_boolean_dtype_features(self) -> None:
+        """Stage 3: Verify pandas nullable BooleanDtype feature columns are rejected in fit() and inference."""
+        X_train = pd.DataFrame({"f1": [0.0, 1.0, 4.0, 5.0], "f2": [1.0, 0.5, 4.5, 5.0]})
+        y_train = pd.Series([0, 0, 1, 1])
+        clf = ManualSVM(kernel="linear", max_iter=50).fit(X_train, y_train)
+
+        X_pbool = pd.DataFrame({
+            "f1": pd.array([True, False, True, False], dtype="boolean"),
+            "f2": [1.0, 2.0, 3.0, 4.0],
+        })
+        with self.assertRaises(TypeError):
+            ManualSVM(kernel="linear", max_iter=20).fit(X_pbool, y_train)
+
+        X_pbool_inf = pd.DataFrame({
+            "f1": pd.array([True, False], dtype="boolean"),
+            "f2": [1.0, 2.0],
+        })
+        with self.assertRaises(TypeError):
+            clf.decision_function(X_pbool_inf)
+        with self.assertRaises(TypeError):
+            clf.predict(X_pbool_inf)
+
+    def test_40_nullable_numeric_dtypes_acceptance_and_na_rejection(self) -> None:
+        """Stage 3: Verify nullable numeric dtypes (Int64, Float64) work cleanly and reject pd.NA."""
+        X_valid = pd.DataFrame({
+            "f1": pd.array([0, 1, 5, 6], dtype="Int64"),
+            "f2": pd.array([0.5, 1.5, 5.5, 6.5], dtype="Float64"),
+        })
+        y_valid = pd.Series(pd.array([0, 0, 1, 1], dtype="Int64"))
+
+        clf = ManualSVM(kernel="linear", C=1.0, max_iter=100).fit(X_valid, y_valid)
+        scores = clf.decision_function(X_valid)
+        preds = clf.predict(X_valid)
+        self.assertEqual(scores.shape, (4,))
+        self.assertTrue(np.all(np.isfinite(scores)))
+        np.testing.assert_array_equal(preds, np.array([0, 0, 1, 1]))
+
+        # Nullable numeric column with pd.NA must be rejected with ValueError in fit() and inference
+        X_with_na = pd.DataFrame({
+            "f1": pd.array([0, pd.NA, 5, 6], dtype="Int64"),
+            "f2": pd.array([0.5, 1.5, 5.5, 6.5], dtype="Float64"),
+        })
+        with self.assertRaises(ValueError):
+            ManualSVM(kernel="linear", max_iter=20).fit(X_with_na, y_valid)
+        with self.assertRaises(ValueError):
+            clf.decision_function(X_with_na)
+        with self.assertRaises(ValueError):
+            clf.predict(X_with_na)
+
+        # Nullable numeric target with pd.NA must be rejected with ValueError
+        y_with_na = pd.Series(pd.array([0, pd.NA, 1, 1], dtype="Int64"))
+        with self.assertRaises(ValueError):
+            ManualSVM(kernel="linear", max_iter=20).fit(X_valid, y_with_na)
+
+    def test_41_rejects_boolean_targets_series_and_ndarray(self) -> None:
+        """Stage 3: Verify boolean targets are rejected for NumPy arrays, standard Series, and BooleanDtype Series."""
+        X = pd.DataFrame({"f1": [0.0, 1.0, 4.0, 5.0], "f2": [1.0, 0.5, 4.5, 5.0]})
+
+        for y_bad in [
+            np.array([False, False, True, True], dtype=bool),
+            pd.Series([False, False, True, True], dtype=bool),
+            pd.Series(pd.array([False, False, True, True], dtype="boolean")),
+        ]:
+            with self.assertRaises(TypeError):
+                ManualSVM(kernel="linear", max_iter=20).fit(X, y_bad)
+
+    def test_42_rejects_near_binary_targets(self) -> None:
+        """Stage 3: Verify near-binary continuous float targets are rejected without rounding."""
+        X = pd.DataFrame({"f1": [0.0, 1.0, 4.0, 5.0], "f2": [1.0, 0.5, 4.5, 5.0]})
+
+        for y_near in [
+            np.array([1e-11, 0.0, 1.0, 1.0]),
+            np.array([0.0, 0.0, 0.99999999999, 1.0]),
+            pd.Series([0.0, -1e-12, 1.0, 1.0 + 1e-12]),
+        ]:
+            with self.assertRaises(ValueError):
+                ManualSVM(kernel="linear", max_iter=20).fit(X, y_near)
+
+    def test_43_accepts_exact_int_and_float_binary_targets(self) -> None:
+        """Stage 3: Verify exact integer and floating-point {0, 1} targets are accepted cleanly."""
+        X = pd.DataFrame({"f1": [-2.0, -1.0, 1.0, 2.0], "f2": [0.0, 0.0, 0.0, 0.0]})
+
+        for y_ok in [
+            pd.Series([0, 0, 1, 1], dtype="int64"),
+            pd.Series([0.0, 0.0, 1.0, 1.0], dtype="float64"),
+            np.array([0, 0, 1, 1], dtype=np.int32),
+            np.array([0.0, 0.0, 1.0, 1.0], dtype=np.float64),
+        ]:
+            clf = ManualSVM(kernel="linear", C=1.0, max_iter=100).fit(X, y_ok)
+            np.testing.assert_array_equal(clf.predict(X), np.array([0, 0, 1, 1]))
+
+    def test_44_alpha_eps_boundary_validation(self) -> None:
+        """Stage 3: Verify alpha_eps < C / 2 validation at boundary values and SVM-3 defaults."""
+        # Valid: approved SVM-3 configuration
+        clf_svm3 = ManualSVM(C=1.0, kernel="rbf", gamma="scale", tol=0.05, max_passes=3, max_iter=500, alpha_eps=1e-5)
+        self.assertEqual(clf_svm3.alpha_eps, 1e-5)
+
+        # Valid: strictly below C / 2
+        clf_below = ManualSVM(C=1.0, alpha_eps=0.5 - 1e-6)
+        self.assertAlmostEqual(clf_below.alpha_eps, 0.5 - 1e-6, places=12)
+
+        # Invalid: equal to C / 2
+        with self.assertRaises(ValueError):
+            ManualSVM(C=1.0, alpha_eps=0.5)
+
+        # Invalid: above C / 2 (including C == alpha_eps)
+        with self.assertRaises(ValueError):
+            ManualSVM(C=1.0, alpha_eps=0.5 + 1e-6)
+        with self.assertRaises(ValueError):
+            ManualSVM(C=1e-5, alpha_eps=1e-5)
+
+    def test_45_strict_alpha_bounds_after_fitting(self) -> None:
+        """Stage 3: Verify learned alphas strictly satisfy 0.0 <= alpha_i <= C with zero drift."""
+        rng = np.random.default_rng(2026)
+        n = 60
+        X_mat = rng.normal(size=(n, 4))
+        # Overlapping nonlinear synthetic labels to exercise many bound and free updates
+        radii = np.sum(X_mat ** 2, axis=1)
+        y_vals = ((radii + rng.normal(scale=0.8, size=n)) > np.median(radii)).astype(int)
+        X_df = pd.DataFrame(X_mat, columns=["f1", "f2", "f3", "f4"])
+        y_ser = pd.Series(y_vals)
+
+        for C_val in (0.1, 1.0, 2.5):
+            clf = ManualSVM(C=C_val, kernel="rbf", gamma="scale", tol=1e-3, max_passes=3, max_iter=300)
+            clf.fit(X_df, y_ser)
+            self.assertGreaterEqual(float(np.min(clf.alphas_)), 0.0)
+            self.assertLessEqual(float(np.max(clf.alphas_)), C_val)
+
+    def test_46_pairwise_correction_preserves_dual_equality_constraint(self) -> None:
+        """Stage 3: Verify dual equality sum(alpha_i * y_i) == 0 is preserved under pairwise bound correction."""
+        rng = np.random.default_rng(42)
+        X_mat = rng.normal(size=(50, 5))
+        y_vals = (X_mat[:, 0] * X_mat[:, 1] + rng.normal(scale=0.5, size=50) > 0.0).astype(int)
+        X_df = pd.DataFrame(X_mat, columns=[f"f{k}" for k in range(5)])
+        y_ser = pd.Series(y_vals)
+
+        clf = ManualSVM(C=1.0, kernel="rbf", gamma="scale", tol=1e-3, max_passes=3, max_iter=300)
+        clf.fit(X_df, y_ser)
+
+        y_signed = np.where(y_vals == 1, 1.0, -1.0)
+        dual_eq_err = abs(float(np.sum(clf.alphas_ * y_signed)))
+        self.assertLess(dual_eq_err, 1e-12)
+        self.assertGreaterEqual(float(np.min(clf.alphas_)), 0.0)
+        self.assertLessEqual(float(np.max(clf.alphas_)), 1.0)
+
+    def test_47_contradictory_duplicates_strict_bounds_and_equality(self) -> None:
+        """Stage 3: Verify contradictory duplicate / degenerate eta fixture obeys strict [0, C] bounds."""
+        X_dup = pd.DataFrame({"f1": [1.0, 1.0, -1.0, -1.0], "f2": [1.0, 1.0, -1.0, -1.0]})
+        y_dup = pd.Series([0, 1, 0, 1])
+
+        clf = ManualSVM(C=1.0, kernel="rbf", gamma=0.5, tol=1e-4, max_passes=5, max_iter=200).fit(X_dup, y_dup)
+        self.assertTrue(clf.converged_)
+        self.assertGreaterEqual(float(np.min(clf.alphas_)), 0.0)
+        self.assertLessEqual(float(np.max(clf.alphas_)), 1.0)
+        y_signed = np.where(y_dup.to_numpy() == 1, 1.0, -1.0)
+        self.assertAlmostEqual(float(np.sum(clf.alphas_ * y_signed)), 0.0, places=12)
+
+    def test_48_svm3_artifact_reproducibility(self) -> None:
+        """Stage 3: Verify SVM-3 refit on outer training partition reproduces saved models/final/svm.json."""
+        repo_root = Path(__file__).resolve().parents[2]
+        csv_path = repo_root / "data" / "water_potability.csv"
+        artifact_path = repo_root / "models" / "final" / "svm.json"
+
+        df = pd.read_csv(csv_path)
+        X_all = df[CANONICAL_FEATURES]
+        y_all = df[TARGET_COLUMN]
+
+        # Outer training partition only (seed=42); outer test partition is discarded untouched
+        X_outer_train, _, y_outer_train, _ = stratified_train_test_split(
+            X_all, y_all, test_size=0.20, random_state=42
+        )
+        imputer = ManualImputer(strategy="mean").fit(X_outer_train)
+        scaler = ManualStandardScaler().fit(imputer.transform(X_outer_train))
+        X_proc = scaler.transform(imputer.transform(X_outer_train))
+
+        with open(artifact_path, "r", encoding="utf-8") as f:
+            artifact = json.load(f)
+        saved_model = deserialize_svm(artifact_path)
+
+        refit_model = ManualSVM(
+            C=1.0,
+            kernel="rbf",
+            gamma="scale",
+            tol=0.05,
+            max_passes=3,
+            max_iter=int(artifact["hyperparameters"].get("max_iter", 500)),
+            alpha_eps=1e-5,
+            threshold=saved_model.threshold,
+        ).fit(X_proc, y_outer_train)
+
+        lp = artifact["learned_parameters"]
+        ci = artifact["convergence_info"]
+
+        # Strict alpha bounds & dual equality on refitted model
+        y_signed = np.where(y_outer_train.to_numpy(dtype=int) == 1, 1.0, -1.0)
+        self.assertGreaterEqual(float(np.min(refit_model.alphas_)), 0.0)
+        self.assertLessEqual(float(np.max(refit_model.alphas_)), 1.0)
+        self.assertLess(abs(float(np.sum(refit_model.alphas_ * y_signed))), 1e-12)
+
+        # Structural & optimization parity
+        self.assertEqual(refit_model.converged_, ci["converged"])
+        self.assertEqual(refit_model.n_iter_, ci["n_iter"])
+        self.assertEqual(refit_model.n_passes_, ci["n_passes"])
+        self.assertEqual(refit_model.n_updates_, ci["n_updates"])
+        self.assertEqual(refit_model.n_support_, lp["n_support"])
+        np.testing.assert_array_equal(refit_model.support_, np.array(lp["support_indices"], dtype=int))
+
+        # Parameter & inference numerical parity
+        self.assertAlmostEqual(refit_model.gamma_, lp["gamma_resolved"], places=14)
+        self.assertAlmostEqual(refit_model.bias_, lp["bias"], places=12)
+        np.testing.assert_allclose(
+            refit_model.support_vectors_, np.array(lp["support_vectors"], dtype=float), rtol=0.0, atol=1e-14
+        )
+        np.testing.assert_allclose(
+            refit_model.dual_coef_, np.array(lp["dual_coef"], dtype=float), rtol=0.0, atol=1e-11
+        )
+
+        refit_scores = refit_model.decision_function(X_proc)
+        saved_scores = saved_model.decision_function(X_proc)
+        np.testing.assert_allclose(refit_scores, saved_scores, rtol=0.0, atol=1e-11)
+        np.testing.assert_array_equal(refit_model.predict(X_proc), saved_model.predict(X_proc))
 
 
 if __name__ == "__main__":

@@ -88,6 +88,12 @@ export async function fetchHealth() {
  */
 export async function fetchModelInfo() {
   const res = await requestJson('/api/models', { method: 'GET' });
+  if (!res || typeof res.data !== 'object' || res.data === null) {
+    throw new ApiClientError(
+      'Received an incomplete model metadata payload from the server.',
+      { status: 502, code: 'INCOMPLETE_RESPONSE' }
+    );
+  }
   return res.data;
 }
 
@@ -125,5 +131,11 @@ export async function fetchHistoryDetail(recordId) {
   const res = await requestJson(`/api/history/${encodeURIComponent(recordId)}`, {
     method: 'GET',
   });
+  if (!res || typeof res.record !== 'object' || res.record === null) {
+    throw new ApiClientError(
+      'Received an incomplete assessment record payload from the server.',
+      { status: 502, code: 'INCOMPLETE_RESPONSE' }
+    );
+  }
   return res.record;
 }

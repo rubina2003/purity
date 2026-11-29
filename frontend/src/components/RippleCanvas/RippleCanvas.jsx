@@ -214,28 +214,41 @@ function createPingPongTarget(gl, size) {
  * non-blocking touch support, and IntersectionObserver off-screen pausing.
  */
 const RippleCanvas = forwardRef(function RippleCanvas(
-  { reducedMotion = false, isMobile = false, heroRef, focalPointRef },
+  { reducedMotion = false, isMobile = false, heroRef, focalPointRef, onRippleEmit },
   ref
 ) {
   const canvasRef = useRef(null);
   const queueRef = useRef([]);
+  const onRippleEmitRef = useRef(onRippleEmit);
+  onRippleEmitRef.current = onRippleEmit;
   const [fallbackMode, setFallbackMode] = useState(false);
 
   const activeConfig = isMobile ? RIPPLE_CONFIG.mobile : RIPPLE_CONFIG.desktop;
+
+  const enqueueDrop = (drop) => {
+    if (queueRef.current.length < 8) {
+      queueRef.current.push(drop);
+      onRippleEmitRef.current?.({
+        x: drop.x,
+        y: drop.y,
+        radius: drop.radius,
+        strength: drop.strength,
+        time: performance.now(),
+      });
+    }
+  };
 
   useImperativeHandle(
     ref,
     () => ({
       addDropAtUv(uvX, uvY, radius, strength) {
         if (reducedMotion) return;
-        if (queueRef.current.length < 8) {
-          queueRef.current.push({
-            x: uvX,
-            y: uvY,
-            radius: radius ?? activeConfig.pointerRadius,
-            strength: strength ?? -activeConfig.clickImpulse * 0.65,
-          });
-        }
+        enqueueDrop({
+          x: uvX,
+          y: uvY,
+          radius: radius ?? activeConfig.pointerRadius,
+          strength: strength ?? -activeConfig.clickImpulse * 0.65,
+        });
       },
       addDropAtClientPoint(clientX, clientY, radius, strength) {
         if (reducedMotion) return;
@@ -246,14 +259,12 @@ const RippleCanvas = forwardRef(function RippleCanvas(
         const uvX = (clientX - rect.left) / rect.width;
         const uvY = 1.0 - (clientY - rect.top) / rect.height;
         if (uvX < 0 || uvX > 1 || uvY < 0 || uvY > 1) return;
-        if (queueRef.current.length < 8) {
-          queueRef.current.push({
-            x: uvX,
-            y: uvY,
-            radius: radius ?? activeConfig.clickRadius,
-            strength: strength ?? -activeConfig.clickImpulse * 0.7,
-          });
-        }
+        enqueueDrop({
+          x: uvX,
+          y: uvY,
+          radius: radius ?? activeConfig.clickRadius,
+          strength: strength ?? -activeConfig.clickImpulse * 0.7,
+        });
       },
     }),
     [reducedMotion, activeConfig]
@@ -431,12 +442,14 @@ const RippleCanvas = forwardRef(function RippleCanvas(
         if (dist > 0.004 && queueRef.current.length < 8) {
           const strengthFactor = isTouch ? cfg.pointerStrength * 0.65 : cfg.pointerStrength;
           const impulse = Math.min(isTouch ? 0.22 : 0.36, 0.045 + speed * strengthFactor * 0.24);
-          queueRef.current.push({
+          const drop = {
             x: uv.x,
             y: uv.y,
             radius: cfg.pointerRadius,
             strength: -impulse,
-          });
+          };
+          queueRef.current.push(drop);
+          onRippleEmitRef.current?.({ ...drop, time: now });
           lastPointer = uv;
           lastMoveTime = now;
         }
@@ -449,15 +462,18 @@ const RippleCanvas = forwardRef(function RippleCanvas(
     const handlePointerDown = (e) => {
       const uv = toUv(e.clientX, e.clientY);
       if (!uv) return;
+      const now = performance.now();
       lastPointer = uv;
-      lastMoveTime = performance.now();
+      lastMoveTime = now;
       const isTouch = e.pointerType === 'touch';
-      queueRef.current.push({
+      const drop = {
         x: uv.x,
         y: uv.y,
         radius: cfg.clickRadius,
         strength: -(isTouch ? cfg.clickImpulse * 0.72 : cfg.clickImpulse),
-      });
+      };
+      queueRef.current.push(drop);
+      onRippleEmitRef.current?.({ ...drop, time: now });
     };
 
     const handlePointerUpOrLeave = () => {
@@ -475,12 +491,14 @@ const RippleCanvas = forwardRef(function RippleCanvas(
 
     // Gentle initial ripple right under the droplet stage
     const initialFocal = getFocalUv();
-    queueRef.current.push({
+    const initialDrop = {
       x: initialFocal.x,
       y: initialFocal.y,
       radius: cfg.clickRadius,
       strength: -0.26,
-    });
+    };
+    queueRef.current.push(initialDrop);
+    onRippleEmitRef.current?.({ ...initialDrop, time: performance.now() });
 
     let lastAmbientTime = performance.now();
 
@@ -521,12 +539,14 @@ const RippleCanvas = forwardRef(function RippleCanvas(
       if (now - lastAmbientTime > cfg.ambientDropInterval * 1000) {
         lastAmbientTime = now;
         if (queueRef.current.length === 0) {
-          queueRef.current.push({
+          const ambientDrop = {
             x: focal.x + (Math.random() - 0.5) * 0.03,
             y: focal.y + (Math.random() - 0.5) * 0.03,
             radius: cfg.pointerRadius * 1.35,
             strength: -0.14,
-          });
+          };
+          queueRef.current.push(ambientDrop);
+          onRippleEmitRef.current?.({ ...ambientDrop, time: now });
         }
       }
 

@@ -84,6 +84,7 @@ class ManualSVM:
         max_passes: int = 5,
         max_iter: int = 1000,
         alpha_eps: float = 1e-5,
+        threshold: float = 0.0,
     ) -> None:
         """Initialize the manual SVM classifier with hyperparameters.
 
@@ -95,6 +96,7 @@ class ManualSVM:
             max_passes: Consecutive passes without changes required for convergence. Default: 5.
             max_iter: Maximum total optimization passes across the dataset. Default: 1000.
             alpha_eps: Numerical epsilon for clipping and change detection. Default: 1e-5.
+            threshold: Raw decision-margin threshold (f(x) >= threshold -> 1 else 0). Default: 0.0.
 
         Raises:
             TypeError: If hyperparameters have invalid types (e.g. booleans).
@@ -107,6 +109,7 @@ class ManualSVM:
         self.max_passes: int = max_passes
         self.max_iter: int = max_iter
         self.alpha_eps: float = alpha_eps
+        self.threshold: float = threshold
 
         self._validate_constructor_params()
 
@@ -199,6 +202,19 @@ class ManualSVM:
         if not np.isfinite(self.alpha_eps) or self.alpha_eps <= 0.0:
             raise ValueError(f"alpha_eps must be positive and finite (> 0), got {self.alpha_eps}.")
         self.alpha_eps = float(self.alpha_eps)
+        if self.alpha_eps >= self.C / 2.0:
+            raise ValueError(
+                f"alpha_eps must be strictly less than C / 2 ({self.C / 2.0}) so the non-bound "
+                f"interval (alpha_eps, C - alpha_eps) is non-empty, got alpha_eps={self.alpha_eps} "
+                f"for C={self.C}."
+            )
+
+        # Validate raw decision-margin threshold
+        if isinstance(self.threshold, bool) or not isinstance(self.threshold, (int, float)):
+            raise TypeError(f"threshold must be a finite float, got {type(self.threshold).__name__}.")
+        if not np.isfinite(self.threshold):
+            raise ValueError(f"threshold must be finite, got {self.threshold}.")
+        self.threshold = float(self.threshold)
 
     def _resolve_gamma(self, X: np.ndarray) -> Optional[float]:
         """Resolve and compute gamma coefficient based on training data and kernel type.
@@ -423,7 +439,23 @@ class ManualSVM:
             return False
 
         # 4. Update alpha_i to preserve equality constraint: y_i*a_i + y_j*a_j = const
-        alpha_i_new = alpha_i_old + y_i * y_j * (alpha_j_old - alpha_j_new)
+        s = y_i * y_j
+        alpha_i_new = alpha_i_old + s * (alpha_j_old - alpha_j_new)
+
+        # Pairwise numerical bound correction: eliminate tiny floating-point overshoot
+        # outside [0.0, C] while preserving y_i * alpha_i + y_j * alpha_j = const.
+        if alpha_i_new < 0.0:
+            alpha_j_new = alpha_j_new + s * alpha_i_new
+            alpha_i_new = 0.0
+        elif alpha_i_new > self.C:
+            alpha_j_new = alpha_j_new + s * (alpha_i_new - self.C)
+            alpha_i_new = self.C
+
+        # Defensive clamp for alpha_j_new inside [0.0, C]
+        if alpha_j_new < 0.0:
+            alpha_j_new = 0.0
+        elif alpha_j_new > self.C:
+            alpha_j_new = self.C
 
         # 5. Compute updated bias
         b_old = float(self.bias_)
@@ -502,8 +534,9 @@ class ManualSVM:
                 return True
 
         # Heuristic 3: Deterministic scan over remaining all candidates
+        non_bound_set = set(non_bound_indices)
         for k in range(m):
-            if k != i and k != j_max and k not in non_bound_indices:
+            if k != i and k != j_max and k not in non_bound_set:
                 if self._take_step(i, k, y, K, E):
                     return True
 
@@ -565,9 +598,9 @@ class ManualSVM:
             duplicates = X.columns[X.columns.duplicated()].tolist()
             raise ValueError(f"Input DataFrame contains duplicate column names: {duplicates}")
 
-        # Check for non-numeric data types
+        # Check for boolean or non-numeric data types
         for col in X.columns:
-            if not pd.api.types.is_numeric_dtype(X[col]):
+            if pd.api.types.is_bool_dtype(X[col]) or not pd.api.types.is_numeric_dtype(X[col]):
                 raise TypeError(f"Column '{col}' must have numeric dtype, got '{X[col].dtype}'.")
 
         # Reject missing values (imputation must precede SVM)
@@ -576,7 +609,7 @@ class ManualSVM:
             raise ValueError(f"Input contains missing (NaN) values: {null_summary}.")
 
         # Reject infinite values (+inf or -inf)
-        if np.isinf(X.to_numpy(dtype=float)).any():
+        if np.isinf(X.to_numpy(dtype=float, na_value=np.nan)).any():
             raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
 
         if is_fit:
@@ -631,18 +664,18 @@ class ManualSVM:
             )
 
         if isinstance(y, pd.Series):
-            if not pd.api.types.is_numeric_dtype(y):
+            if pd.api.types.is_bool_dtype(y) or not pd.api.types.is_numeric_dtype(y):
                 raise TypeError(f"Target Series y must have numeric dtype, got '{y.dtype}'.")
             if not X.index.equals(y.index):
                 raise ValueError(
                     "Index mismatch: X and y must have identical row indices and ordering."
                 )
-            y_arr = y.to_numpy(dtype=float, copy=True)
+            y_arr = y.to_numpy(dtype=float, na_value=np.nan, copy=True)
         else:
             # NumPy array validation
             if y.ndim != 1:
                 raise ValueError(f"y must be a 1-dimensional array, got shape {y.shape}.")
-            if not np.issubdtype(y.dtype, np.number):
+            if y.dtype == np.bool_ or not np.issubdtype(y.dtype, np.number):
                 raise TypeError(f"Target array y must have numeric dtype, got '{y.dtype}'.")
             y_arr = y.astype(float, copy=True)
 
@@ -650,18 +683,17 @@ class ManualSVM:
         if np.any(np.isnan(y_arr)) or np.any(np.isinf(y_arr)):
             raise ValueError("Target y contains missing (NaN) or infinite (+inf / -inf) values.")
 
-        # Validate unique classes: must be strictly binary {0, 1}
+        # Validate unique classes: must be strictly exact binary {0.0, 1.0}
         unique_vals = np.unique(y_arr)
-        if len(unique_vals) == 1:
+        invalid_vals = [float(v) for v in unique_vals if v not in (0.0, 1.0)]
+        if invalid_vals:
+            raise ValueError(
+                f"Target labels must be strictly binary {{0, 1}}, got: {unique_vals.tolist()}"
+            )
+        if len(unique_vals) < 2:
             raise ValueError(
                 f"Training target contains only one class ({unique_vals[0]}). "
                 f"Both binary classes {{0, 1}} must be represented during fitting."
-            )
-
-        float_unique = set(np.round(unique_vals, 10))
-        if float_unique != {0.0, 1.0}:
-            raise ValueError(
-                f"Target labels must be strictly binary {{0, 1}}, got: {unique_vals.tolist()}"
             )
 
         return y_arr
@@ -689,7 +721,7 @@ class ManualSVM:
         y_validated = self._validate_y(y, X_validated)
 
         # Extract matrices without mutating originals
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = X_validated.to_numpy(dtype=float, na_value=np.nan, copy=True)
         m, n = X_mat.shape
 
         # Convert target labels: {0, 1} -> {-1.0, +1.0}
@@ -781,7 +813,7 @@ class ManualSVM:
             )
 
         X_validated = self._validate_X(X, is_fit=False)
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = X_validated.to_numpy(dtype=float, na_value=np.nan, copy=True)
 
         if self.n_support_ == 0:
             # Fallback for degenerate edge cases where no support vectors were identified
@@ -792,22 +824,16 @@ class ManualSVM:
         scores = np.dot(K_test, self.dual_coef_) + self.bias_
         return scores
 
-    def predict(self, X: pd.DataFrame) -> np.ndarray:
-        """Predict binary class labels {0, 1} for input samples using the decision boundary sign.
+    def predict(self, X: pd.DataFrame, threshold: Optional[float] = None) -> np.ndarray:
+        """Predict binary class labels {0, 1} for input samples using the raw decision margin.
 
         Decision rule:
-            y_hat = 1 if f(x) >= 0.0 else 0
-
-        Args:
-            X: Input feature DataFrame of shape (n_samples, n_features).
-
-        Returns:
-            1D NumPy array of integers {0, 1} containing predicted binary labels.
-
-        Raises:
-            RuntimeError: If called before model is fitted.
-            TypeError: If X is not a pandas DataFrame or contains non-numeric data.
-            ValueError: If feature columns mismatch or contain NaNs/infs.
+            y_hat = 1 if f(x) >= threshold else 0  (default threshold = 0.0)
         """
+        eff_thr = self.threshold if threshold is None else threshold
+        if isinstance(eff_thr, bool) or not isinstance(eff_thr, (int, float)):
+            raise TypeError(f"threshold must be a finite float, got {type(eff_thr).__name__}.")
+        if not np.isfinite(eff_thr):
+            raise ValueError(f"threshold must be finite, got {eff_thr}.")
         scores = self.decision_function(X)
-        return np.where(scores >= 0.0, 1, 0).astype(int)
+        return np.where(scores >= float(eff_thr), 1, 0).astype(int)

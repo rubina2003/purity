@@ -307,6 +307,56 @@ class TestManualStandardScaler(unittest.TestCase):
         self.assertTrue(v["train_means_near_zero"])
         self.assertTrue(v["train_stds_near_one"])
 
+    def test_20_stage1_reject_boolean_columns_target_leakage_and_invalid_copy(self) -> None:
+        """Stage 1: Reject boolean columns, Potability column, and non-boolean copy parameter."""
+        with self.assertRaises(TypeError):
+            ManualStandardScaler(copy="yes")  # type: ignore[arg-type]
+
+        df_bool = pd.DataFrame({"flag": [True, False, True], "val": [1.0, 2.0, 3.0]})
+        with self.assertRaises(TypeError):
+            ManualStandardScaler().fit(df_bool)
+
+        df_leak = pd.DataFrame({"ph": [7.0, 7.2, 7.4], "Potability": [0, 1, 0]})
+        with self.assertRaises(ValueError) as ctx:
+            ManualStandardScaler().fit(df_leak)
+        self.assertIn("leakage", str(ctx.exception).lower())
+
+    def test_21_stage1_copy_semantics_nullable_dtypes_and_single_row_zero_variance(self) -> None:
+        """Stage 1: Verify copy=True vs copy=False, nullable numeric dtypes, and single-row zero-variance fit."""
+        # 1. copy=True returns new DataFrame and leaves input unmodified
+        df_copy_true = pd.DataFrame({"A": [10.0, 20.0, 30.0]})
+        orig_vals = df_copy_true["A"].to_numpy().copy()
+        sc_copy = ManualStandardScaler(copy=True).fit(df_copy_true)
+        res_copy = sc_copy.transform(df_copy_true)
+        self.assertIsNot(res_copy, df_copy_true)
+        np.testing.assert_array_equal(df_copy_true["A"].to_numpy(), orig_vals)
+
+        # 2. copy=False mutates input DataFrame in place for transform and inverse_transform
+        df_inplace = pd.DataFrame({"A": [10.0, 20.0, 30.0]})
+        sc_inplace = ManualStandardScaler(copy=False).fit(df_inplace)
+        res_inplace = sc_inplace.transform(df_inplace)
+        self.assertIs(res_inplace, df_inplace)
+        np.testing.assert_allclose(df_inplace["A"].to_numpy(), res_copy["A"].to_numpy(), rtol=1e-12)
+
+        res_inv = sc_inplace.inverse_transform(df_inplace)
+        self.assertIs(res_inv, df_inplace)
+        np.testing.assert_allclose(df_inplace["A"].to_numpy(), orig_vals, rtol=1e-12)
+
+        # 3. Nullable numeric dtypes (no pd.NA allowed before scaling; finite nullable scales cleanly)
+        df_nullable_na = pd.DataFrame({"A": pd.Series([10, pd.NA, 30], dtype="Int64")})
+        with self.assertRaises(ValueError):
+            ManualStandardScaler().fit(df_nullable_na)
+
+        df_nullable_clean = pd.DataFrame({"A": pd.Series([10, 20, 30], dtype="Int64")})
+        res_null = ManualStandardScaler().fit_transform(df_nullable_clean)
+        np.testing.assert_allclose(res_null["A"].to_numpy(), res_copy["A"].to_numpy(), rtol=1e-12)
+
+        # 4. Single-row fit produces zero variance and safely maps to 0.0
+        df_single = pd.DataFrame({"A": [42.0]})
+        sc_single = ManualStandardScaler().fit(df_single)
+        self.assertEqual(sc_single.scale_["A"], 0.0)
+        self.assertEqual(float(sc_single.transform(df_single).loc[0, "A"]), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

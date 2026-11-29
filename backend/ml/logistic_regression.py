@@ -41,13 +41,18 @@ class ManualLogisticRegression:
         learning_rate: Gradient descent step size alpha (> 0).
         epochs: Maximum number of batch gradient descent iterations (> 0).
         threshold: Decision threshold for binary classification in [0.0, 1.0].
+        tol: Optional L2 gradient-norm convergence tolerance (> 0). Disabled when None.
         weights_: Learned weight vector of shape (n_features,).
         bias_: Learned scalar bias intercept term.
         classes_: Binary class labels array np.array([0, 1]).
         feature_names_in_: List of input feature names observed during fit().
         n_features_in_: Number of features observed during fit().
-        loss_history_: List of loss values evaluated at each training iteration.
+        loss_history_: List of post-update binary cross-entropy loss values, one per
+                       completed epoch (initial pre-update loss at w=0, b=0 is not included;
+                       loss_history_[-1] matches the final fitted model parameters).
         n_iter_: Number of completed gradient descent iterations.
+        converged_: Boolean indicating whether gradient-norm early stopping triggered
+                    (always False when tol is None).
         is_fitted_: Boolean flag indicating whether the model has been fitted.
     """
 
@@ -56,6 +61,7 @@ class ManualLogisticRegression:
         learning_rate: float = 0.01,
         epochs: int = 1000,
         threshold: float = 0.5,
+        tol: Optional[float] = None,
     ) -> None:
         """Initialize the manual logistic regression classifier with hyperparameters.
 
@@ -66,6 +72,9 @@ class ManualLogisticRegression:
                     Must be a positive integer (> 0). Default: 1000.
             threshold: Probability decision threshold for binary classification.
                        Must be between 0.0 and 1.0 inclusive. Default: 0.5.
+            tol: Optional convergence tolerance on the post-update combined gradient L2 norm
+                 sqrt(||dw||_2^2 + db^2). When None (default), early stopping is disabled and
+                 exactly `epochs` iterations are executed. Must be > 0 and finite when provided.
 
         Raises:
             TypeError: If hyperparameters have invalid types (e.g. booleans or strings).
@@ -74,6 +83,7 @@ class ManualLogisticRegression:
         self.learning_rate: float = learning_rate
         self.epochs: int = epochs
         self.threshold: float = threshold
+        self.tol: Optional[float] = tol
 
         self._validate_constructor_params()
 
@@ -85,6 +95,7 @@ class ManualLogisticRegression:
         self.n_features_in_: int = 0
         self.loss_history_: List[float] = []
         self.n_iter_: int = 0
+        self.converged_: bool = False
         self.is_fitted_: bool = False
 
     def _validate_constructor_params(self) -> None:
@@ -126,6 +137,18 @@ class ManualLogisticRegression:
                 f"threshold must be between 0.0 and 1.0 inclusive, got {self.threshold}."
             )
         self.threshold = float(self.threshold)
+
+        # Validate optional convergence tolerance
+        if self.tol is not None:
+            if isinstance(self.tol, bool) or not isinstance(self.tol, (int, float)):
+                raise TypeError(
+                    f"tol must be None or a positive float, got {type(self.tol).__name__}."
+                )
+            if not np.isfinite(self.tol) or self.tol <= 0.0:
+                raise ValueError(
+                    f"tol must be positive and finite (> 0), got {self.tol}."
+                )
+            self.tol = float(self.tol)
 
     def _sigmoid(self, z: Union[float, int, np.ndarray, List[float]]) -> Union[float, np.ndarray]:
         """Compute the logistic sigmoid activation function with numerical stability.
@@ -290,19 +313,25 @@ class ManualLogisticRegression:
             duplicates = X.columns[X.columns.duplicated()].tolist()
             raise ValueError(f"Input DataFrame contains duplicate column names: {duplicates}")
 
-        # Check for non-numeric data types
+        # Check for boolean and non-numeric data types (explicitly reject bool / BooleanDtype)
         for col in X.columns:
+            if pd.api.types.is_bool_dtype(X[col]):
+                raise TypeError(
+                    f"Column '{col}' must have numeric dtype, got boolean dtype '{X[col].dtype}'."
+                )
             if not pd.api.types.is_numeric_dtype(X[col]):
                 raise TypeError(f"Column '{col}' must have numeric dtype, got '{X[col].dtype}'.")
 
-        # Reject missing values (imputation must precede classification)
+        # Reject missing values (catches np.nan and pandas nullable pd.NA)
         if X.isnull().any().any():
             null_summary = {col: int(cnt) for col, cnt in X.isnull().sum().items() if cnt > 0}
             raise ValueError(f"Input contains missing (NaN) values: {null_summary}.")
 
-        # Reject infinite values (+inf or -inf)
-        if np.isinf(X.to_numpy(dtype=float)).any():
-            raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
+        # Reject infinite values (+inf or -inf), safely converting nullable numeric dtypes
+        for col in X.columns:
+            col_arr = X[col].to_numpy(dtype=float, na_value=np.nan)
+            if np.isinf(col_arr).any():
+                raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
 
         if is_fit:
             # Check canonical ordering if the canonical water quality features are present
@@ -326,6 +355,12 @@ class ManualLogisticRegression:
 
         return X
 
+    @staticmethod
+    def _frame_to_float_matrix(X: pd.DataFrame) -> np.ndarray:
+        """Convert a validated numeric DataFrame (including nullable dtypes) to float64 2D array."""
+        cols = [X[col].to_numpy(dtype=float, na_value=np.nan) for col in X.columns]
+        return np.column_stack(cols).astype(float, copy=True)
+
     def _validate_y(
         self,
         y: Union[pd.Series, np.ndarray],
@@ -341,7 +376,7 @@ class ManualLogisticRegression:
             Validated 1D NumPy array of float labels {0.0, 1.0}.
 
         Raises:
-            TypeError: If y is not a pandas Series or NumPy ndarray, or contains non-numeric values.
+            TypeError: If y is not a pandas Series or NumPy ndarray, or contains booleans/strings/non-numeric values.
             ValueError: If y is empty, has mismatched length/index, non-binary values, or single class.
         """
         if not isinstance(y, (pd.Series, np.ndarray)):
@@ -356,17 +391,21 @@ class ManualLogisticRegression:
             )
 
         if isinstance(y, pd.Series):
+            if pd.api.types.is_bool_dtype(y):
+                raise TypeError(f"Target Series y must have numeric dtype, got boolean dtype '{y.dtype}'.")
             if not pd.api.types.is_numeric_dtype(y):
                 raise TypeError(f"Target Series y must have numeric dtype, got '{y.dtype}'.")
             if not X.index.equals(y.index):
                 raise ValueError(
                     "Index mismatch: X and y must have identical row indices and ordering."
                 )
-            y_arr = y.to_numpy(dtype=float, copy=True)
+            y_arr = y.to_numpy(dtype=float, na_value=np.nan).copy()
         else:
             # NumPy array validation
             if y.ndim != 1:
                 raise ValueError(f"y must be a 1-dimensional array, got shape {y.shape}.")
+            if y.dtype == np.bool_:
+                raise TypeError(f"Target array y must have numeric dtype, got boolean dtype '{y.dtype}'.")
             if not np.issubdtype(y.dtype, np.number):
                 raise TypeError(f"Target array y must have numeric dtype, got '{y.dtype}'.")
             y_arr = y.astype(float, copy=True)
@@ -375,7 +414,7 @@ class ManualLogisticRegression:
         if np.any(np.isnan(y_arr)) or np.any(np.isinf(y_arr)):
             raise ValueError("Target y contains missing (NaN) or infinite (+inf / -inf) values.")
 
-        # Validate unique classes
+        # Validate exact binary classes {0, 1} without floating-point rounding
         unique_vals = np.unique(y_arr)
         if len(unique_vals) == 1:
             raise ValueError(
@@ -383,10 +422,9 @@ class ManualLogisticRegression:
                 f"Both binary classes {{0, 1}} must be represented during fitting."
             )
 
-        float_unique = set(np.round(unique_vals, 10))
-        if float_unique != {0.0, 1.0}:
+        if not np.all((y_arr == 0.0) | (y_arr == 1.0)):
             raise ValueError(
-                f"Target labels must be strictly binary {{0, 1}}, got: {unique_vals.tolist()}"
+                f"Target labels must be exact binary {{0, 1}}, got: {unique_vals.tolist()}"
             )
 
         return y_arr
@@ -398,9 +436,19 @@ class ManualLogisticRegression:
     ) -> ManualLogisticRegression:
         """Fit the logistic regression model using batch gradient descent.
 
-        Performs full-batch gradient descent for `epochs` iterations, updating weights
+        Performs full-batch gradient descent for up to `epochs` iterations, updating weights
         and bias according to analytical gradients computed over the complete dataset.
         Zero initialization is used deterministically for weights and bias.
+
+        Loss history semantics:
+            Records one post-update binary cross-entropy loss per completed epoch. The initial
+            pre-update loss at w=0, b=0 (ln 2) is not included, so `len(loss_history_) == n_iter_`
+            and `loss_history_[-1]` strictly matches the final fitted `(weights_, bias_)`.
+
+        Convergence criterion (when `tol` is not None):
+            After each epoch update, evaluates the combined L2 gradient norm
+            `sqrt(||dw||_2^2 + db^2)` at the updated parameters and stops early if `<= tol`.
+            When `tol=None` (default), early stopping is disabled and all `epochs` run.
 
         Args:
             X: Input feature DataFrame of shape (n_samples, n_features).
@@ -418,10 +466,10 @@ class ManualLogisticRegression:
         y_validated = self._validate_y(y, X_validated)
 
         # Extract underlying NumPy matrices without modifying original inputs
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = self._frame_to_float_matrix(X_validated)
         y_vec = y_validated.astype(float, copy=True)
 
-        n_samples, n_features = X_mat.shape
+        _, n_features = X_mat.shape
 
         # Deterministic zero initialization
         self.weights_ = np.zeros(n_features, dtype=float)
@@ -431,28 +479,21 @@ class ManualLogisticRegression:
         self.n_features_in_ = n_features
         self.loss_history_ = []
         self.n_iter_ = 0
+        self.converged_ = False
+
+        # Initial forward pass before epoch 0 update
+        _, y_hat = self._forward(X_mat)
 
         # Batch Gradient Descent Optimization Loop
         for epoch in range(self.epochs):
-            # 1. Forward propagation
-            z, y_hat = self._forward(X_mat)
-
-            # 2. Compute and record binary cross-entropy loss
-            loss = self._compute_loss(y_vec, y_hat, z=z)
-            if not np.isfinite(loss):
-                raise FloatingPointError(
-                    f"Encountered non-finite loss ({loss}) at iteration {epoch}."
-                )
-            self.loss_history_.append(float(loss))
-
-            # 3. Compute analytical gradients
+            # 1. Compute analytical gradients at current parameters
             dw, db = self._compute_gradients(X_mat, y_vec, y_hat)
             if not np.all(np.isfinite(dw)) or not np.isfinite(db):
                 raise FloatingPointError(
                     f"Encountered non-finite gradient at iteration {epoch}."
                 )
 
-            # 4. Parameter update
+            # 2. Parameter update
             self.weights_ -= self.learning_rate * dw
             self.bias_ -= self.learning_rate * db
             self.n_iter_ += 1
@@ -461,6 +502,23 @@ class ManualLogisticRegression:
                 raise FloatingPointError(
                     f"Model parameters became non-finite at iteration {epoch}."
                 )
+
+            # 3. Post-update forward pass & loss recording (consistent with updated parameters)
+            z, y_hat = self._forward(X_mat)
+            loss = self._compute_loss(y_vec, y_hat, z=z)
+            if not np.isfinite(loss):
+                raise FloatingPointError(
+                    f"Encountered non-finite loss ({loss}) at iteration {epoch}."
+                )
+            self.loss_history_.append(float(loss))
+
+            # 4. Optional gradient-norm convergence check (disabled when tol is None)
+            if self.tol is not None:
+                dw_post, db_post = self._compute_gradients(X_mat, y_vec, y_hat)
+                grad_norm = float(np.sqrt(np.sum(dw_post ** 2) + db_post ** 2))
+                if grad_norm <= self.tol:
+                    self.converged_ = True
+                    break
 
         self.is_fitted_ = True
         return self
@@ -489,7 +547,7 @@ class ManualLogisticRegression:
             )
 
         X_validated = self._validate_X(X, is_fit=False)
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = self._frame_to_float_matrix(X_validated)
         z = np.dot(X_mat, self.weights_) + self.bias_
         return z
 

@@ -89,13 +89,14 @@ def predict():
         # 5. Persist to database automatically after successful inference
         history_saved = False
         history_id = None
+        artifact_version = model_service.get_model_info().get("manifest_version", "1.0.0")
 
         if db_manager.is_connected:
             try:
                 history_id = save_prediction(
                     features=data["features"],
                     results=results,
-                    model_version=data.get("model_version", "1.0.0"),
+                    model_version=artifact_version,
                 )
                 history_saved = True
             except Exception as db_exc:

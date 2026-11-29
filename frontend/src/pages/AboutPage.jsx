@@ -4,6 +4,29 @@ import WaterReveal from '../components/WaterReveal/WaterReveal';
 import { triggerWaterRipple } from '../utils/waterRipple';
 import './PageLayout.css';
 
+const SYSTEM_STACK_ROWS = [
+  {
+    layer: 'Frontend',
+    technology: 'React 18, Vite, React Router, CSS, Raw WebGL2',
+    role: 'Multi-page interface, responsive desktop/mobile layouts, water graphics',
+  },
+  {
+    layer: 'Backend API',
+    technology: 'Python, Flask, Flask-CORS',
+    role: 'Singleton model serving, 9-parameter validation, REST endpoints',
+  },
+  {
+    layer: 'Classification Engine',
+    technology: 'Custom Python, NumPy, Pandas',
+    role: 'From-scratch LR, SMO SVM, Random Forest, imputation, and scaling',
+  },
+  {
+    layer: 'Data Persistence',
+    technology: 'MySQL / MariaDB + JSON',
+    role: 'Automated prediction history storage & versioned model bundles',
+  },
+];
+
 export default function AboutPage() {
   return (
     <div className="page-shell">
@@ -96,7 +119,7 @@ export default function AboutPage() {
               <h2 id="about-stack-heading" className="editorial-block-title">
                 System Stack
               </h2>
-              <div className="editorial-table-wrap">
+              <div className="editorial-table-wrap editorial-desktop-table">
                 <div className="editorial-table-scroll">
                   <table className="editorial-table">
                     <thead>
@@ -107,29 +130,35 @@ export default function AboutPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td><strong>Frontend</strong></td>
-                        <td>React 18, Vite, React Router, CSS, Raw WebGL2</td>
-                        <td>Multi-page interface, responsive desktop/mobile layouts, water graphics</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Backend API</strong></td>
-                        <td>Python, Flask, Flask-CORS</td>
-                        <td>Singleton model serving, 9-parameter validation, REST endpoints</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Classification Engine</strong></td>
-                        <td>Custom Python, NumPy, Pandas</td>
-                        <td>From-scratch LR, SMO SVM, Random Forest, imputation, and scaling</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Data Persistence</strong></td>
-                        <td>MySQL / MariaDB + JSON</td>
-                        <td>Automated prediction history storage &amp; versioned model bundles</td>
-                      </tr>
+                      {SYSTEM_STACK_ROWS.map((row) => (
+                        <tr key={row.layer}>
+                          <td><strong>{row.layer}</strong></td>
+                          <td>{row.technology}</td>
+                          <td>{row.role}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              <div className="editorial-mobile-cards" aria-label="System stack layers">
+                {SYSTEM_STACK_ROWS.map((row) => (
+                  <article key={row.layer} className="editorial-mobile-card">
+                    <div className="editorial-mobile-card-top">
+                      <h3 className="editorial-mobile-card-title">{row.layer}</h3>
+                    </div>
+                    <div className="editorial-mobile-meta-grid editorial-mobile-meta-grid--single">
+                      <div>
+                        <span className="editorial-mobile-meta-label">Technology</span>
+                        <span className="editorial-mobile-meta-val editorial-mobile-meta-val--ink">
+                          {row.technology}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="editorial-mobile-card-body">{row.role}</p>
+                  </article>
+                ))}
               </div>
             </div>
           </div>

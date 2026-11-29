@@ -249,7 +249,11 @@
 
 @media (max-width: 1040px) {
   .assessment-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assessment-layout > * {
+    min-width: 0;
   }
 }
 
@@ -260,13 +264,19 @@
   }
 
   .assessment-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
+  }
+
+  .assessment-card-top {
+    gap: 6px 12px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
   }
 
   /* Dedicated single-column touch-friendly mobile form */
   .assessment-inputs-grid {
-    grid-template-columns: 1fr;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
   .param-input {
@@ -275,19 +285,31 @@
     padding: 12px 14px;
   }
 
+  .assessment-submit-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .assessment-api-note {
+    text-align: center;
+  }
+
   .btn-editorial-primary {
     width: 100%;
-    min-height: 52px;
+    min-height: 50px;
   }
 
   .assessment-header-actions {
     width: 100%;
+    gap: 8px;
   }
 
   .assessment-header-actions > button,
   .assessment-header-actions > a {
-    flex: 1 1 auto;
+    flex: 1 1 calc(50% - 6px);
     justify-content: center;
     min-height: 42px;
+    text-align: center;
   }
 }

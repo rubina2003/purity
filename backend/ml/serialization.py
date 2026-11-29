@@ -327,6 +327,7 @@ def serialize_svm(
             "max_passes": int(model.max_passes),
             "max_iter": int(model.max_iter),
             "alpha_eps": float(model.alpha_eps),
+            "threshold": float(getattr(model, "threshold", 0.0)),
         },
         "learned_parameters": {
             "bias": float(model.bias_),
@@ -387,6 +388,7 @@ def deserialize_svm(
         max_passes=hp.get("max_passes", 3),
         max_iter=hp.get("max_iter", 500),
         alpha_eps=hp.get("alpha_eps", 1e-5),
+        threshold=float(hp.get("threshold", 0.0)),
     )
 
     model.bias_ = float(lp["bias"])
@@ -521,12 +523,20 @@ def serialize_random_forest(
             "max_features": model.max_features if isinstance(model.max_features, str) else int(model.max_features),
             "random_state": int(model.random_state) if model.random_state is not None else None,
             "min_impurity_decrease": float(model.min_impurity_decrease),
+            "scoring_mode": str(getattr(model, "scoring_mode", "hard_vote")),
+            "threshold": float(getattr(model, "threshold", 0.50)),
         },
         "ensemble_metadata": {
             "classes": [int(c) for c in model.classes_],
             "feature_names_in": list(model.feature_names_in_),
             "n_features_in": int(model.n_features_in_),
             "n_estimators": int(model.n_estimators_),
+            "scoring_mode": str(getattr(model, "scoring_mode", "hard_vote")),
+            "output_semantics": (
+                "uncalibrated_mean_leaf_class_1_proportion"
+                if getattr(model, "scoring_mode", "hard_vote") == "soft_leaf"
+                else "uncalibrated_tree_vote_proportion"
+            ),
             "feature_importances": {
                 col: float(imp) for col, imp in zip(model.feature_names_in_, model.feature_importances_)
             },
@@ -572,6 +582,8 @@ def deserialize_random_forest(
         max_features=hp.get("max_features", "sqrt"),
         random_state=hp.get("random_state", 42),
         min_impurity_decrease=float(hp.get("min_impurity_decrease", 0.0)),
+        scoring_mode=str(hp.get("scoring_mode", "hard_vote")),
+        threshold=float(hp.get("threshold", 0.50)),
     )
 
     model.classes_ = np.array(em.get("classes", [0, 1]), dtype=int)

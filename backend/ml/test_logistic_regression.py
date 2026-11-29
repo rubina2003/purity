@@ -94,14 +94,19 @@ class TestManualLogisticRegression(unittest.TestCase):
         loss_prob = clf._compute_loss(y_fixture, y_hat_half, z=None)
         self.assertAlmostEqual(loss_prob, expected_ln2, places=10)
 
-        # Test via fit() initialization tracking
+        # Test via fit(epochs=1): loss_history_[0] records post-update loss strictly <= ln(2)
         X_df = pd.DataFrame({"f1": [1.0, 2.0, 3.0, 4.0], "f2": [5.0, 6.0, 7.0, 8.0]})
         y_series = pd.Series([1, 0, 1, 0])
         clf_fitted = ManualLogisticRegression(epochs=1)
         clf_fitted.fit(X_df, y_series)
 
-        self.assertGreater(len(clf_fitted.loss_history_), 0)
-        self.assertAlmostEqual(clf_fitted.loss_history_[0], expected_ln2, places=10)
+        self.assertEqual(len(clf_fitted.loss_history_), 1)
+        self.assertLess(clf_fitted.loss_history_[0], expected_ln2)
+        z_after, y_hat_after = clf_fitted._forward(X_df.to_numpy(dtype=float))
+        expected_post_loss = clf_fitted._compute_loss(
+            y_series.to_numpy(dtype=float), y_hat_after, z=z_after
+        )
+        self.assertAlmostEqual(clf_fitted.loss_history_[0], expected_post_loss, places=12)
 
     def test_04_forward_propagation_correctness(self) -> None:
         """Requirement 4: Verify forward propagation produces correct logits and probabilities."""
@@ -185,16 +190,21 @@ class TestManualLogisticRegression(unittest.TestCase):
         clf.fit(X_df, y_series)
 
         self.assertEqual(len(clf.loss_history_), 80)
-        initial_loss = clf.loss_history_[0]
+        first_epoch_loss = clf.loss_history_[0]
         mid_loss = clf.loss_history_[40]
         final_loss = clf.loss_history_[-1]
 
-        # Initial loss is ~ln(2)
-        self.assertAlmostEqual(initial_loss, math.log(2.0), places=6)
+        # Post-update loss after epoch 1 is strictly below initial zero-weight loss ln(2)
+        self.assertLess(first_epoch_loss, math.log(2.0))
 
         # Loss decreases progressively
-        self.assertLess(mid_loss, initial_loss)
+        self.assertLess(mid_loss, first_epoch_loss)
         self.assertLess(final_loss, mid_loss)
+
+        # Final recorded loss exactly matches the final fitted parameters
+        z_final, y_hat_final = clf._forward(X_df.to_numpy(dtype=float))
+        recomputed_final = clf._compute_loss(y_series.to_numpy(dtype=float), y_hat_final, z=z_final)
+        self.assertAlmostEqual(final_loss, recomputed_final, places=12)
 
         # Verify no divergence / monotonicity (each step decreases or is within numerical tolerance)
         loss_diffs = np.diff(clf.loss_history_)
@@ -598,6 +608,153 @@ class TestManualLogisticRegression(unittest.TestCase):
         self.assertEqual(clf.weights_.shape, (3,))
         self.assertEqual(len(clf.loss_history_), 10)
         self.assertEqual(clf.n_iter_, 10)
+
+    # -------------------------------------------------------------------------
+    # Stage 2 Correctness, Hygiene & Baseline Reproducibility Tests
+    # -------------------------------------------------------------------------
+
+    def test_31_stage2_rejects_boolean_features_and_supports_nullable_numeric(self) -> None:
+        """Stage 2: Reject boolean / BooleanDtype features and safely convert nullable numeric dtypes."""
+        y = pd.Series([0, 1, 0, 1])
+
+        # Standard bool feature column rejected
+        X_bool = pd.DataFrame({"flag": [True, False, True, False], "val": [1.0, 2.0, 3.0, 4.0]})
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(epochs=5).fit(X_bool, y)
+
+        # Pandas nullable BooleanDtype feature column rejected
+        X_nullable_bool = pd.DataFrame(
+            {"flag": pd.Series([True, False, True, False], dtype="boolean"), "val": [1.0, 2.0, 3.0, 4.0]}
+        )
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(epochs=5).fit(X_nullable_bool, y)
+
+        # Nullable numeric columns with pd.NA produce clear ValueError (missing values)
+        X_nullable_na = pd.DataFrame(
+            {"f1": pd.Series([1.0, pd.NA, 3.0, 4.0], dtype="Float64"), "f2": pd.Series([1, 2, 3, 4], dtype="Int64")}
+        )
+        with self.assertRaises(ValueError) as ctx_na:
+            ManualLogisticRegression(epochs=5).fit(X_nullable_na, y)
+        self.assertIn("missing (nan) values", str(ctx_na.exception).lower())
+
+        # Nullable numeric columns without missing values convert cleanly in fit & predict
+        X_nullable_ok = pd.DataFrame(
+            {"f1": pd.Series([1.0, 2.0, 3.0, 4.0], dtype="Float64"), "f2": pd.Series([4, 3, 2, 1], dtype="Int64")}
+        )
+        X_std = pd.DataFrame({"f1": [1.0, 2.0, 3.0, 4.0], "f2": [4.0, 3.0, 2.0, 1.0]})
+
+        clf_null = ManualLogisticRegression(learning_rate=0.05, epochs=25).fit(X_nullable_ok, y)
+        clf_std = ManualLogisticRegression(learning_rate=0.05, epochs=25).fit(X_std, y)
+
+        np.testing.assert_allclose(clf_null.weights_, clf_std.weights_, atol=1e-12)
+        self.assertAlmostEqual(clf_null.bias_, clf_std.bias_, places=12)
+        np.testing.assert_allclose(clf_null.predict_proba(X_nullable_ok), clf_std.predict_proba(X_std), atol=1e-12)
+
+    def test_32_stage2_rejects_boolean_targets_and_near_binary_floats(self) -> None:
+        """Stage 2: Reject boolean targets and non-exact binary floats while preserving exact 0/1."""
+        X = pd.DataFrame({"f1": [1.0, 2.0, 3.0, 4.0], "f2": [4.0, 3.0, 2.0, 1.0]})
+
+        # Boolean pandas Series and nullable BooleanDtype Series rejected
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(epochs=5).fit(X, pd.Series([False, True, False, True]))
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(epochs=5).fit(X, pd.Series([False, True, False, True], dtype="boolean"))
+
+        # Boolean NumPy array rejected
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(epochs=5).fit(X, np.array([False, True, False, True], dtype=bool))
+
+        # Near-binary floats (previously accepted by np.round(..., 10)) strictly rejected
+        with self.assertRaises(ValueError):
+            ManualLogisticRegression(epochs=5).fit(X, pd.Series([1e-11, 1.0 - 1e-11, 0.0, 1.0]))
+        with self.assertRaises(ValueError):
+            ManualLogisticRegression(epochs=5).fit(X, np.array([0.0, 1.0, 1e-12, 1.0]))
+
+        # Exact float 0.0 / 1.0 and nullable Int64 0 / 1 remain accepted
+        clf_float_y = ManualLogisticRegression(epochs=5).fit(X, pd.Series([0.0, 1.0, 0.0, 1.0]))
+        clf_int_y = ManualLogisticRegression(epochs=5).fit(X, pd.Series([0, 1, 0, 1], dtype="Int64"))
+        np.testing.assert_allclose(clf_float_y.weights_, clf_int_y.weights_, atol=1e-12)
+
+    def test_33_stage2_convergence_tolerance_and_post_update_loss_history(self) -> None:
+        """Stage 2: Verify tol=None runs full epochs, explicit tol stops early, and loss_history_ is post-update."""
+        # Invalid tol validation
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(tol=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ManualLogisticRegression(tol="1e-4")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            ManualLogisticRegression(tol=0.0)
+        with self.assertRaises(ValueError):
+            ManualLogisticRegression(tol=-1e-3)
+        with self.assertRaises(ValueError):
+            ManualLogisticRegression(tol=float("inf"))
+
+        # Balanced, centered linearly noisy dataset with finite MLE optimum
+        rng = np.random.default_rng(42)
+        X_mat = rng.normal(0.0, 1.0, size=(200, 3))
+        y_vec = (X_mat[:, 0] - 0.5 * X_mat[:, 1] + rng.normal(0.0, 1.2, size=200) > 0).astype(int)
+        X_df = pd.DataFrame(X_mat, columns=["x1", "x2", "x3"])
+        y_ser = pd.Series(y_vec)
+
+        # 1. Default tol=None must NEVER stop early
+        clf_no_tol = ManualLogisticRegression(learning_rate=0.5, epochs=300).fit(X_df, y_ser)
+        self.assertIsNone(clf_no_tol.tol)
+        self.assertEqual(clf_no_tol.n_iter_, 300)
+        self.assertEqual(len(clf_no_tol.loss_history_), 300)
+        self.assertFalse(clf_no_tol.converged_)
+
+        # 2. Explicit tol stops early once post-update gradient L2 norm <= tol
+        clf_tol = ManualLogisticRegression(learning_rate=0.5, epochs=300, tol=1e-4).fit(X_df, y_ser)
+        self.assertTrue(clf_tol.converged_)
+        self.assertLess(clf_tol.n_iter_, 300)
+        self.assertEqual(len(clf_tol.loss_history_), clf_tol.n_iter_)
+
+        # Verify actual post-update gradient norm satisfies <= tol and final loss matches model params
+        z_f, y_hat_f = clf_tol._forward(X_mat)
+        dw_f, db_f = clf_tol._compute_gradients(X_mat, y_vec.astype(float), y_hat_f)
+        grad_norm_f = float(np.sqrt(np.sum(dw_f ** 2) + db_f ** 2))
+        self.assertLessEqual(grad_norm_f, 1e-4)
+
+        recomputed_loss = clf_tol._compute_loss(y_vec.astype(float), y_hat_f, z=z_f)
+        self.assertAlmostEqual(clf_tol.loss_history_[-1], recomputed_loss, places=12)
+
+    def test_34_stage2_lr2_baseline_reproducibility_against_persisted_artifact(self) -> None:
+        """Stage 2: Verify LR-2 refit on outer training partition reproduces persisted artifact exactly."""
+        import json
+        from pathlib import Path
+        from backend.ml.data_split import load_and_split_data
+        from backend.ml.imputation import ManualImputer
+        from backend.ml.scaling import ManualStandardScaler
+
+        artifact_path = Path(__file__).resolve().parents[2] / "models" / "final" / "logistic_regression.json"
+        with open(artifact_path, "r", encoding="utf-8") as fh:
+            saved = json.load(fh)
+
+        # Outer training partition ONLY (2,620 rows; held-out test set untouched)
+        X_outer_train, _, y_outer_train, _ = load_and_split_data(test_size=0.20, random_state=42)
+        imp = ManualImputer(strategy="mean").fit(X_outer_train)
+        sc = ManualStandardScaler().fit(imp.transform(X_outer_train))
+        X_proc = sc.transform(imp.transform(X_outer_train))
+
+        lr2 = ManualLogisticRegression(learning_rate=0.05, epochs=1000, threshold=0.50).fit(
+            X_proc, y_outer_train
+        )
+        self.assertEqual(lr2.n_iter_, 1000)
+        self.assertEqual(len(lr2.loss_history_), 1000)
+        self.assertFalse(lr2.converged_)
+
+        saved_w = np.array(saved["learned_parameters"]["weights"], dtype=float)
+        saved_b = float(saved["learned_parameters"]["bias"])
+
+        np.testing.assert_allclose(lr2.weights_, saved_w, atol=1e-12)
+        self.assertAlmostEqual(lr2.bias_, saved_b, places=12)
+
+        # Verify final_loss strictly matches post-update loss of final fitted parameters
+        z_final, y_hat_final = lr2._forward(X_proc.to_numpy(dtype=float))
+        recomputed_final_loss = lr2._compute_loss(
+            y_outer_train.to_numpy(dtype=float), y_hat_final, z=z_final
+        )
+        self.assertAlmostEqual(lr2.loss_history_[-1], recomputed_final_loss, places=12)
 
 
 if __name__ == "__main__":

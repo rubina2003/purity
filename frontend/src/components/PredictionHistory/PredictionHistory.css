@@ -359,6 +359,11 @@
     overflow: visible;
   }
 
+  .history-meta-bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .history-mobile-cards {
     display: flex;
     flex-direction: column;
@@ -369,18 +374,20 @@
     background: var(--white);
     border: 1px solid var(--hairline-light);
     border-radius: 16px;
-    padding: 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     box-shadow: 0 8px 24px rgba(7, 16, 46, 0.03);
+    min-width: 0;
   }
 
   .history-mobile-card-top {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--hairline-light);
   }
@@ -389,30 +396,32 @@
     font-family: var(--font-mono);
     font-size: 0.78rem;
     color: var(--text-on-light-muted);
+    overflow-wrap: anywhere;
   }
 
   .history-mobile-verdicts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 8px;
   }
 
   .history-mobile-verdict-cell {
     display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 9px 8px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
     border-radius: 10px;
     background: var(--page-bg);
-    align-items: flex-start;
   }
 
   .history-mobile-model-tag {
     font-family: var(--font-mono);
-    font-size: 0.64rem;
+    font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--text-on-light-subtle);
+    color: var(--text-on-light-muted);
   }
 
   .history-mobile-card .history-inspect-btn {
@@ -442,11 +451,26 @@
     justify-content: center;
   }
 
+  .history-modal-backdrop {
+    padding: 12px;
+  }
+
   .history-modal-dialog {
-    padding: 22px 18px;
+    padding: 20px 16px;
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px;
   }
 
   .history-detail-features-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .history-detail-feature-box {
+    min-width: 0;
+  }
+
+  .history-detail-model-row {
+    gap: 10px;
+    padding: 12px 14px;
   }
 }

@@ -85,10 +85,11 @@ class TestModelPersistence(unittest.TestCase):
         self.assertIn("svm", models)
         self.assertIn("random_forest", models)
 
-        self.assertEqual(models["logistic_regression"]["candidate_id"], "LR-2")
-        self.assertEqual(models["svm"]["candidate_id"], "SVM-3")
+        self.assertEqual(models["logistic_regression"]["candidate_id"], "LR-2-Stage6")
+        self.assertEqual(models["svm"]["candidate_id"], "SVM-3-Stage6")
         self.assertTrue(models["svm"]["convergence_status"])
-        self.assertEqual(models["random_forest"]["candidate_id"], "RF-Base")
+        self.assertEqual(models["random_forest"]["candidate_id"], "RF-Reg-SoftLeaf-Stage6")
+        self.assertEqual(models["random_forest"]["scoring_mode"], "soft_leaf")
         self.assertEqual(models["random_forest"]["trees_preserved"], 100)
 
     def test_02_preprocessing_serialization_and_deserialization(self) -> None:
@@ -279,6 +280,68 @@ class TestModelPersistence(unittest.TestCase):
         manifest = load_manifest(DEFAULT_MODELS_DIR)
         self.assertEqual(manifest["dataset"]["training_partition_records"], 2620)
         self.assertNotIn("test_partition_records", manifest["dataset"])
+
+    def test_12_random_forest_soft_leaf_and_threshold_roundtrip(self) -> None:
+        """Stage 6: Verify RF scoring_mode, threshold, and output_semantics survive serialization."""
+        rng = np.random.default_rng(42)
+        X_df = pd.DataFrame(rng.normal(size=(60, len(CANONICAL_FEATURES))), columns=CANONICAL_FEATURES)
+        y_s = pd.Series((X_df["ph"] * X_df["Sulfate"] > 0.0).astype(int))
+
+        rf_soft = ManualRandomForest(
+            n_estimators=10,
+            max_depth=5,
+            min_samples_leaf=3,
+            max_features=4,
+            random_state=42,
+            scoring_mode="soft_leaf",
+            threshold=0.44,
+        ).fit(X_df, y_s)
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_file = Path(tmp_dir) / "rf_soft.json"
+            payload = serialize_random_forest(rf_soft, candidate_id="RF-Reg-Soft", filepath=tmp_file)
+            self.assertEqual(payload["hyperparameters"]["scoring_mode"], "soft_leaf")
+            self.assertAlmostEqual(payload["hyperparameters"]["threshold"], 0.44, places=12)
+            self.assertEqual(payload["ensemble_metadata"]["scoring_mode"], "soft_leaf")
+            self.assertEqual(
+                payload["ensemble_metadata"]["output_semantics"],
+                "uncalibrated_mean_leaf_class_1_proportion",
+            )
+
+            reloaded = deserialize_random_forest(tmp_file)
+            self.assertEqual(reloaded.scoring_mode, "soft_leaf")
+            self.assertAlmostEqual(reloaded.threshold, 0.44, places=12)
+            np.testing.assert_allclose(rf_soft.predict_proba(X_df), reloaded.predict_proba(X_df), atol=1e-14)
+            np.testing.assert_allclose(
+                rf_soft.predict_hard_vote_proba(X_df), reloaded.predict_hard_vote_proba(X_df), atol=1e-14
+            )
+            np.testing.assert_array_equal(rf_soft.predict(X_df), reloaded.predict(X_df))
+
+    def test_13_svm_threshold_serialization_roundtrip(self) -> None:
+        """Stage 6: Verify SVM raw-margin threshold survives serialization and legacy artifacts default to 0.0."""
+        rng = np.random.default_rng(7)
+        X_df = pd.DataFrame(rng.normal(size=(40, len(CANONICAL_FEATURES))), columns=CANONICAL_FEATURES)
+        y_s = pd.Series((X_df["ph"] + X_df["Hardness"] > 0.0).astype(int))
+
+        svm_thr = ManualSVM(C=1.0, kernel="rbf", gamma="scale", tol=0.05, max_iter=200, threshold=-0.25).fit(X_df, y_s)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_file = Path(tmp_dir) / "svm_thr.json"
+            serialize_svm(svm_thr, candidate_id="SVM-Stage6", filepath=tmp_file)
+            reloaded = deserialize_svm(tmp_file)
+            self.assertAlmostEqual(reloaded.threshold, -0.25, places=12)
+            np.testing.assert_allclose(svm_thr.decision_function(X_df), reloaded.decision_function(X_df), atol=1e-14)
+            np.testing.assert_array_equal(svm_thr.predict(X_df), reloaded.predict(X_df))
+
+        # Promoted Stage 6 production SVM artifact deserializes with threshold -0.280
+        prod_svm = deserialize_svm(DEFAULT_MODELS_DIR / "svm.json")
+        self.assertAlmostEqual(prod_svm.threshold, -0.28, places=6)
+
+        # Legacy v1.0.0 dict omitting 'threshold' still defaults cleanly to 0.0
+        with open(DEFAULT_MODELS_DIR / "svm.json", "r", encoding="utf-8") as f:
+            legacy_dict = json.load(f)
+        legacy_dict["hyperparameters"].pop("threshold", None)
+        legacy_svm = deserialize_svm(legacy_dict)
+        self.assertEqual(legacy_svm.threshold, 0.0)
 
 
 if __name__ == "__main__":

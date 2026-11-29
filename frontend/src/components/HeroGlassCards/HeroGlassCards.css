@@ -1,0 +1,305 @@
+/* ============================================================================
+   Desktop-Only Hero Glassmorphic Cards Around the Water Droplet
+   Empty liquid-glass planes that follow the concentric ripple structure
+   and optically reflect the live raymarched teardrop.
+   ============================================================================ */
+
+.hero-glass-cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  perspective: 920px;
+  perspective-origin: 50% 50%;
+}
+
+.hero-glass-card {
+  --ripple-crest: 0;
+  --ripple-sweep: 20%;
+  --droplet-glow: 0.35;
+
+  position: absolute;
+  border-radius: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+
+  /* Translucent marine frosted glass */
+  background:
+    linear-gradient(
+      142deg,
+      rgba(191, 214, 255, 0.085) 0%,
+      rgba(11, 27, 116, 0.16) 44%,
+      rgba(5, 11, 42, 0.34) 100%
+    );
+  backdrop-filter: blur(18px) saturate(124%);
+  -webkit-backdrop-filter: blur(18px) saturate(124%);
+
+  /* Restrained crisp glass bevel */
+  border: 1px solid rgba(191, 214, 255, 0.17);
+  box-shadow:
+    0 20px 44px rgba(5, 11, 42, 0.42),
+    0 2px 14px rgba(27, 63, 208, 0.12),
+    inset 0 1px 0 rgba(244, 247, 255, 0.22),
+    inset 0 -1px 0 rgba(157, 187, 255, 0.08);
+}
+
+/* Top-Left Card: compact, framing the droplet's tapered upper-left silhouette */
+.hero-glass-card--top-left {
+  top: 13%;
+  left: -2%;
+  width: clamp(104px, 9.0vw, 128px);
+  height: clamp(66px, 5.7vw, 82px);
+  transform: rotateX(5.0deg) rotateY(8.0deg) rotateZ(-2.0deg);
+}
+
+/* Mid-Right Card: compact, framing the droplet's glossy mid-right flank */
+.hero-glass-card--mid-right {
+  top: 47%;
+  right: -3%;
+  width: clamp(110px, 9.5vw, 136px);
+  height: clamp(72px, 6.2vw, 88px);
+  transform: rotateX(-2.5deg) rotateY(-10.0deg) rotateZ(1.6deg);
+}
+
+/* Soft sapphire/sky caustic light pooling from the droplet onto the facing corner/edge */
+.hero-glass-caustic-bounce {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(0.55 + var(--droplet-glow) * 0.45);
+  transition: opacity 160ms linear;
+}
+
+.hero-glass-caustic-bounce--top-left {
+  background:
+    radial-gradient(
+      95% 110% at 92% 96%,
+      rgba(157, 187, 255, 0.28) 0%,
+      rgba(27, 63, 208, 0.20) 42%,
+      transparent 76%
+    ),
+    radial-gradient(
+      60% 55% at 14% 12%,
+      rgba(244, 247, 255, 0.10) 0%,
+      transparent 72%
+    );
+}
+
+.hero-glass-caustic-bounce--mid-right {
+  background:
+    radial-gradient(
+      92% 108% at 6% 54%,
+      rgba(157, 187, 255, 0.30) 0%,
+      rgba(27, 63, 208, 0.22) 44%,
+      transparent 78%
+    ),
+    radial-gradient(
+      55% 50% at 88% 14%,
+      rgba(244, 247, 255, 0.08) 0%,
+      transparent 70%
+    );
+}
+
+/* Live Teardrop Reflection Layer with Fresnel Gradient Mask */
+.hero-glass-reflection-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: calc(0.68 + var(--droplet-glow) * 0.24);
+}
+
+.hero-glass-reflection-wrap--top-left {
+  -webkit-mask-image: radial-gradient(
+    ellipse 92% 100% at 78% 76%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 48%,
+    rgba(0, 0, 0, 0.24) 76%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 92% 100% at 78% 76%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 48%,
+    rgba(0, 0, 0, 0.24) 76%,
+    transparent 100%
+  );
+}
+
+.hero-glass-reflection-wrap--mid-right {
+  -webkit-mask-image: radial-gradient(
+    ellipse 90% 102% at 14% 52%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.70) 46%,
+    rgba(0, 0, 0, 0.22) 76%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 90% 102% at 14% 52%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.70) 46%,
+    rgba(0, 0, 0, 0.22) 76%,
+    transparent 100%
+  );
+}
+
+.hero-glass-reflection-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* Gentle frosted-glass optical softness while keeping the teardrop silhouette crisp */
+  filter: blur(0.85px) saturate(1.18) brightness(1.12);
+}
+
+/* Reduced-motion / WebGL fallback mirrored teardrop silhouette */
+.hero-glass-reflection-fallback {
+  position: absolute;
+  width: 96%;
+  height: auto;
+  filter: blur(1.0px);
+  opacity: 0.72;
+}
+
+.hero-glass-reflection-fallback--top-left {
+  right: -18%;
+  bottom: -44%;
+  transform: rotate(-16deg) scaleX(-1);
+}
+
+.hero-glass-reflection-fallback--mid-right {
+  left: -32%;
+  top: -20%;
+  transform: rotate(8deg) scaleX(-1);
+}
+
+/* Concentric Ripple Structure Arcs Etched Lightly Into Each Glass Pane */
+.hero-glass-ripple-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: calc(0.55 + var(--ripple-crest) * 0.45);
+}
+
+.hero-glass-arc {
+  fill: none;
+  stroke: rgba(191, 214, 255, 0.26);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.hero-glass-arc--2 {
+  stroke: rgba(157, 187, 255, 0.17);
+}
+
+.hero-glass-arc--3 {
+  stroke: rgba(157, 187, 255, 0.10);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-glass-arc--1 {
+    animation: heroGlassArcPulse 5.2s ease-in-out infinite;
+  }
+  .hero-glass-arc--2 {
+    animation: heroGlassArcPulse 5.2s ease-in-out 0.7s infinite;
+  }
+  .hero-glass-arc--3 {
+    animation: heroGlassArcPulse 5.2s ease-in-out 1.4s infinite;
+  }
+}
+
+@keyframes heroGlassArcPulse {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+/* Dynamic Traveling Ripple Crest Sheen Sweeping Outward Across Each Card */
+.hero-glass-ripple-sheen {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: calc(0.14 + var(--ripple-crest) * 0.72);
+}
+
+.hero-glass-ripple-sheen--top-left {
+  background: radial-gradient(
+    circle at 105% 112%,
+    transparent calc(var(--ripple-sweep) - 18%),
+    rgba(191, 214, 255, 0.24) var(--ripple-sweep),
+    transparent calc(var(--ripple-sweep) + 18%)
+  );
+}
+
+.hero-glass-ripple-sheen--mid-right {
+  background: radial-gradient(
+    circle at -14% 52%,
+    transparent calc(var(--ripple-sweep) - 18%),
+    rgba(191, 214, 255, 0.24) var(--ripple-sweep),
+    transparent calc(var(--ripple-sweep) + 18%)
+  );
+}
+
+/* Directional Bevel Rim Light Brightest on the Edge Facing the Teardrop */
+.hero-glass-rim-highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: calc(0.55 + var(--droplet-glow) * 0.45);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.hero-glass-rim-highlight--top-left {
+  background: linear-gradient(
+    142deg,
+    rgba(244, 247, 255, 0.28) 0%,
+    rgba(191, 214, 255, 0.06) 44%,
+    rgba(157, 187, 255, 0.44) 84%,
+    rgba(244, 247, 255, 0.72) 100%
+  );
+}
+
+.hero-glass-rim-highlight--mid-right {
+  background: linear-gradient(
+    102deg,
+    rgba(244, 247, 255, 0.72) 0%,
+    rgba(157, 187, 255, 0.42) 22%,
+    rgba(191, 214, 255, 0.06) 62%,
+    rgba(244, 247, 255, 0.18) 100%
+  );
+}
+
+/* Tighten horizontal overhang slightly on narrower desktop viewports */
+@media (max-width: 1120px) {
+  .hero-glass-card--top-left {
+    left: -1.5%;
+  }
+
+  .hero-glass-card--mid-right {
+    right: -1.5%;
+  }
+}
+
+/* Strictly Desktop Only: hide on mobile & short landscape viewports */
+@media (max-width: 820px),
+       (max-height: 520px) and (orientation: landscape) {
+  .hero-glass-cards {
+    display: none;
+  }
+}

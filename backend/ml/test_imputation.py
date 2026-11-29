@@ -250,6 +250,48 @@ class TestManualImputer(unittest.TestCase):
         self.assertEqual(len(y_train), 2620)
         self.assertEqual(len(y_test), 656)
 
+    def test_20_stage1_reject_boolean_columns_and_target_leakage(self) -> None:
+        """Stage 1: Reject boolean feature columns and Potability column inside X."""
+        df_bool = pd.DataFrame({"flag": [True, False, True], "val": [1.0, 2.0, 3.0]})
+        with self.assertRaises(TypeError):
+            ManualImputer(strategy="mean").fit(df_bool)
+
+        df_nullable_bool = pd.DataFrame({"flag": pd.Series([True, pd.NA, False], dtype="boolean")})
+        with self.assertRaises(TypeError):
+            ManualImputer(strategy="mean").fit(df_nullable_bool)
+
+        df_leak = pd.DataFrame({"ph": [7.0, 7.2, np.nan], "Potability": [0, 1, 0]})
+        with self.assertRaises(ValueError) as ctx:
+            ManualImputer(strategy="mean").fit(df_leak)
+        self.assertIn("leakage", str(ctx.exception).lower())
+
+    def test_21_stage1_nullable_pandas_dtypes_and_all_missing_single_row_inference(self) -> None:
+        """Stage 1: Safely handle pandas nullable Int64/Float64 (pd.NA) and all-missing 9-feature inference."""
+        # 1. Nullable numeric extension dtypes containing pd.NA
+        df_nullable = pd.DataFrame({
+            "a": pd.Series([10, 20, pd.NA, 30], dtype="Int64"),
+            "b": pd.Series([1.5, pd.NA, 3.5, 4.5], dtype="Float64"),
+        })
+        imp = ManualImputer(strategy="mean").fit(df_nullable)
+        self.assertAlmostEqual(imp.statistics_["a"], 20.0)
+        self.assertAlmostEqual(imp.statistics_["b"], (1.5 + 3.5 + 4.5) / 3.0)
+
+        transformed = imp.transform(df_nullable)
+        self.assertEqual(int(transformed.isnull().sum().sum()), 0)
+        self.assertAlmostEqual(float(transformed.loc[2, "a"]), 20.0)
+        self.assertAlmostEqual(float(transformed.loc[1, "b"]), (1.5 + 3.5 + 4.5) / 3.0)
+
+        # 2. Single-row inference with all 9 canonical features missing
+        X_train, _, _, _ = load_and_split_data(test_size=0.20, random_state=42)
+        mean_imp = ManualImputer(strategy="mean").fit(X_train)
+        all_missing_row = pd.DataFrame([{col: np.nan for col in CANONICAL_FEATURES}])
+        imputed_row = mean_imp.transform(all_missing_row)
+
+        self.assertEqual(imputed_row.shape, (1, 9))
+        self.assertEqual(int(imputed_row.isnull().sum().sum()), 0)
+        for col in CANONICAL_FEATURES:
+            self.assertAlmostEqual(float(imputed_row.loc[0, col]), mean_imp.statistics_[col], places=12)
+
 
 if __name__ == "__main__":
     unittest.main()

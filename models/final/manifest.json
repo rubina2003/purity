@@ -1,9 +1,10 @@
 {
   "manifest_version": "1.0.0",
+  "model_release_version": "2.0.0-stage6",
   "project_name": "Purity - Water Quality Classification and Potability Prediction System",
   "academic_context": "Tribhuvan University, BCA 8th Semester, Project III",
   "serialization_format": "JSON (Pure Python standard library)",
-  "created_at_utc": "2026-11-15T14:10:05.151125+00:00",
+  "created_at_utc": "2026-11-29T02:20:36.050023+00:00",
   "dataset": {
     "name": "Kaggle Water Potability Dataset",
     "total_records": 3276,
@@ -32,50 +33,146 @@
     "pipeline": "Mean Imputation + Manual Standard Scaling",
     "training_records_used": 2620
   },
+  "threshold_selection": {
+    "method": "Stratified 5-fold out-of-fold evaluation within 2,620 outer-training records (seed=2026)",
+    "objective": "Maximize macro F1 subject to specificity >= 0.85 (tie-break: balanced accuracy, closest default)"
+  },
   "models": {
     "logistic_regression": {
       "file": "logistic_regression.json",
-      "candidate_id": "LR-2",
+      "candidate_id": "LR-2-Stage6",
+      "role": "baseline",
       "algorithm": "Manual Logistic Regression",
+      "score_type": "estimated_sigmoid_probability",
+      "calibration_status": "uncalibrated",
+      "threshold": 0.5,
       "hyperparameters": {
         "learning_rate": 0.05,
         "epochs": 1000,
-        "threshold": 0.5
+        "threshold": 0.5,
+        "regularization": null,
+        "class_weight": null
       },
-      "file_size_bytes": 942
+      "stage6_outer_test_metrics": {
+        "acc": 0.6097560975609756,
+        "bal_acc": 0.5,
+        "prec_0": 0.6097560975609756,
+        "rec_0": 1.0,
+        "f1_0": 0.7575757575757575,
+        "prec_1": 0.0,
+        "rec_1": 0.0,
+        "f1_1": 0.0,
+        "macro_prec": 0.3048780487804878,
+        "macro_rec": 0.5,
+        "macro_f1": 0.37878787878787873,
+        "spec": 1.0,
+        "mcc": 0.0,
+        "roc_auc": 0.493369140625,
+        "ap": 0.37778481693414073,
+        "cm": [
+          400,
+          0,
+          256,
+          0
+        ],
+        "brier": 0.23926782027299284
+      },
+      "file_size_bytes": 952
     },
     "svm": {
       "file": "svm.json",
-      "candidate_id": "SVM-3",
+      "candidate_id": "SVM-3-Stage6",
+      "role": "primary",
       "algorithm": "Manual Support Vector Machine (RBF Kernel)",
+      "score_type": "raw_decision_margin",
+      "calibration_status": "not_applicable_raw_margin",
+      "threshold": -0.28,
       "hyperparameters": {
         "C": 1.0,
         "kernel": "rbf",
         "gamma": "scale",
+        "gamma_resolved": 0.1111111111111111,
         "tol": 0.05,
         "max_passes": 3,
-        "max_iter": 500,
-        "alpha_eps": 1e-05
+        "max_iter": 1000,
+        "alpha_eps": 1e-05,
+        "threshold": -0.28
       },
       "convergence_status": true,
       "support_vector_count": 1964,
-      "file_size_bytes": 635799
+      "stage6_outer_test_metrics": {
+        "acc": 0.6920731707317073,
+        "bal_acc": 0.64625,
+        "prec_0": 0.7037037037037037,
+        "rec_0": 0.855,
+        "f1_0": 0.7720090293453725,
+        "prec_1": 0.6588235294117647,
+        "rec_1": 0.4375,
+        "f1_1": 0.5258215962441315,
+        "macro_prec": 0.6812636165577342,
+        "macro_rec": 0.64625,
+        "macro_f1": 0.648915312794752,
+        "spec": 0.855,
+        "mcc": 0.32563663136427773,
+        "roc_auc": 0.68015625,
+        "ap": 0.5975245816713382,
+        "cm": [
+          342,
+          58,
+          144,
+          112
+        ]
+      },
+      "file_size_bytes": 635776
     },
     "random_forest": {
       "file": "random_forest.json",
-      "candidate_id": "RF-Base",
+      "candidate_id": "RF-Reg-SoftLeaf-Stage6",
+      "role": "secondary",
       "algorithm": "Manual Random Forest Classifier",
+      "scoring_mode": "soft_leaf",
+      "score_type": "uncalibrated_soft_leaf_proportion",
+      "calibration_status": "uncalibrated",
+      "threshold": 0.47,
+      "hard_vote_comparison_available": true,
       "hyperparameters": {
         "n_estimators": 100,
-        "max_depth": null,
+        "max_depth": 12,
         "min_samples_split": 2,
-        "min_samples_leaf": 1,
-        "max_features": "sqrt",
+        "min_samples_leaf": 3,
+        "max_features": 4,
         "random_state": 42,
-        "min_impurity_decrease": 0.0
+        "min_impurity_decrease": 0.0,
+        "scoring_mode": "soft_leaf",
+        "threshold": 0.47
       },
       "trees_preserved": 100,
-      "file_size_bytes": 59360517
+      "total_nodes": 34684,
+      "stage6_outer_test_metrics": {
+        "acc": 0.6783536585365854,
+        "bal_acc": 0.628671875,
+        "prec_0": 0.6909090909090909,
+        "rec_0": 0.855,
+        "f1_0": 0.764245810055866,
+        "prec_1": 0.639751552795031,
+        "rec_1": 0.40234375,
+        "f1_1": 0.4940047961630695,
+        "macro_prec": 0.665330321852061,
+        "macro_rec": 0.628671875,
+        "macro_f1": 0.6291253031094678,
+        "spec": 0.855,
+        "mcc": 0.2917078161932461,
+        "roc_auc": 0.673916015625,
+        "ap": 0.6167638893534501,
+        "cm": [
+          342,
+          58,
+          153,
+          103
+        ],
+        "brier": 0.21398700885408056
+      },
+      "file_size_bytes": 18447947
     }
   }
 }

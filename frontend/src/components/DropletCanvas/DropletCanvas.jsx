@@ -289,9 +289,12 @@ export default function DropletCanvas({
   isMobile = false,
   onEmitRippleAtPoint,
   onStageBoundsChange,
+  onDropletFrame,
 }) {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
+  const onDropletFrameRef = useRef(onDropletFrame);
+  onDropletFrameRef.current = onDropletFrame;
   const [useFallback, setUseFallback] = useState(false);
 
   // Keep parent Hero informed of the droplet's real center position for ripple alignment
@@ -644,6 +647,17 @@ export default function DropletCanvas({
 
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      if (onDropletFrameRef.current) {
+        onDropletFrameRef.current(canvas, {
+          posX: phys.posX,
+          posY: phys.posY,
+          velX: phys.velX,
+          velY: phys.velY,
+          breath: idleBreath,
+          elapsed,
+        });
+      }
 
       rafId = requestAnimationFrame(render);
     };

@@ -140,8 +140,10 @@ def fit_and_apply_outer_preprocessing(
     scaling_means = {col: round(float(scaler.mean_[col]), 5) for col in CANONICAL_FEATURES}
     scaling_stds = {col: round(float(scaler.scale_[col]), 5) for col in CANONICAL_FEATURES}
 
-    # Zero-variance check
-    zero_variance_cols = [col for col, s in scaler.scale_.items() if s == 1.0 and scaler.var_.get(col, 0.0) == 0.0]
+    # Zero-variance check matching ManualStandardScaler's zero/near-zero scale threshold
+    zero_variance_cols = [
+        col for col, s in scaler.scale_.items() if s == 0.0 or s < 1e-12
+    ]
 
     metadata = {
         "imputation_strategy": "mean",

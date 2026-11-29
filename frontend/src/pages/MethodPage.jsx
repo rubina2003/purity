@@ -67,7 +67,7 @@ export default function MethodPage() {
                 </div>
               </div>
 
-              <div className="editorial-table-wrap">
+              <div className="editorial-table-wrap editorial-desktop-table">
                 <div className="editorial-table-scroll">
                   <table className="editorial-table">
                     <thead>
@@ -97,6 +97,31 @@ export default function MethodPage() {
                   </table>
                 </div>
               </div>
+
+              <div className="editorial-mobile-cards" aria-label="Canonical input parameters">
+                {CANONICAL_PARAMETERS.map((p, idx) => (
+                  <article key={p.key} className="editorial-mobile-card">
+                    <div className="editorial-mobile-card-top">
+                      <h3 className="editorial-mobile-card-title">
+                        0{idx + 1} · {p.label} ({p.unit})
+                      </h3>
+                      <span className="editorial-mobile-card-tag">{p.key}</span>
+                    </div>
+                    <div className="editorial-mobile-meta-grid">
+                      <div>
+                        <span className="editorial-mobile-meta-label">Observed Range</span>
+                        <span className="editorial-mobile-meta-val">{p.datasetRange}</span>
+                      </div>
+                      <div>
+                        <span className="editorial-mobile-meta-label">Training Mean</span>
+                        <span className="editorial-mobile-meta-val">
+                          {p.trainingMean.toFixed(4)}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </WaterReveal>
@@ -118,7 +143,7 @@ export default function MethodPage() {
                 training means without data leakage.
               </p>
 
-              <div className="editorial-table-wrap">
+              <div className="editorial-table-wrap editorial-desktop-table">
                 <div className="editorial-table-scroll">
                   <table className="editorial-table">
                     <thead>
@@ -141,6 +166,29 @@ export default function MethodPage() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              <div className="editorial-mobile-cards" aria-label="Missing value statistics">
+                {MISSING_STATS.map((row) => (
+                  <article key={row.feature} className="editorial-mobile-card">
+                    <div className="editorial-mobile-card-top">
+                      <h3 className="editorial-mobile-card-title">
+                        <code>{row.feature}</code>
+                      </h3>
+                      <span className="editorial-mobile-card-tag">{row.missing}</span>
+                    </div>
+                    <div className="editorial-mobile-meta-grid">
+                      <div>
+                        <span className="editorial-mobile-meta-label">Frozen Mean</span>
+                        <span className="editorial-mobile-meta-val">{row.trainMean}</span>
+                      </div>
+                      <div>
+                        <span className="editorial-mobile-meta-label">Frozen Std Dev</span>
+                        <span className="editorial-mobile-meta-val">{row.std}</span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             </div>
           </div>

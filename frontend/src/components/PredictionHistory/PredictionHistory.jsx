@@ -35,9 +35,14 @@ function summarizeReadings(features = {}) {
 }
 
 function VerdictPill({ prediction }) {
-  if (!prediction) return <span>—</span>;
+  if (!prediction || typeof prediction !== 'object') return <span>—</span>;
   const isPotable =
     prediction.predicted_class === 1 || prediction.predicted_label === 'Potable';
+  const isNonPotable =
+    prediction.predicted_class === 0 || prediction.predicted_label === 'Non-potable';
+  if (!isPotable && !isNonPotable) {
+    return <span>Unavailable</span>;
+  }
   return (
     <span
       className={`history-pill ${
@@ -136,8 +141,8 @@ export default function PredictionHistory({ refreshKey = 0 }) {
         limit: PAGE_SIZE,
         offset: targetOffset,
       });
-      setRecords(Array.isArray(data.history) ? data.history : []);
-      setTotal(typeof data.total === 'number' ? data.total : 0);
+      setRecords(Array.isArray(data?.history) ? data.history : []);
+      setTotal(typeof data?.total === 'number' ? data.total : 0);
     } catch (err) {
       setError(
         err?.message || 'Unable to load prediction history from the API.'

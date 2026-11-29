@@ -185,3 +185,22 @@
     text-align: left;
   }
 }
+
+@media (max-width: 820px) {
+  .footer-shell {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer-health-row {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .footer-health-key {
+    overflow-wrap: anywhere;
+  }
+
+  .footer-health-status {
+    margin-left: auto;
+  }
+}

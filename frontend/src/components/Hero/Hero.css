@@ -112,6 +112,19 @@
   padding: 12px 0;
 }
 
+.hero-droplet-orbit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(460px, 40vw);
+}
+
+.hero-droplet-orbit .droplet-stage {
+  position: relative;
+  z-index: 3;
+}
+
 /* Visually quiet bottom statistics strip */
 .hero-stats-wrap {
   position: relative;
@@ -211,6 +224,10 @@
 
   .hero-visual-col {
     padding: 4px 0 8px;
+  }
+
+  .hero-droplet-orbit {
+    width: 100%;
   }
 
   .hero-stats-grid {

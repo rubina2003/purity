@@ -55,9 +55,22 @@ def _validate_split_inputs(
     if X.empty:
         raise ValueError("Feature matrix X cannot be empty (contains 0 records).")
 
-    # 2. Type and structure validation for y
+    # Prevent accidental target leakage inside X
+    if TARGET_COLUMN in X.columns:
+        raise ValueError(
+            f"Feature matrix X must not contain target column '{TARGET_COLUMN}' (target leakage detected)."
+        )
+
+    # 2. Type and structure validation for y (validate 1D shape and length before Series construction)
     if isinstance(y, (np.ndarray, list)):
-        y_series = pd.Series(y, index=X.index, name=TARGET_COLUMN)
+        y_arr = np.asarray(y)
+        if y_arr.ndim != 1:
+            raise ValueError(f"y must be 1-dimensional, got shape {y_arr.shape}.")
+        if len(y_arr) != len(X):
+            raise ValueError(
+                f"Length mismatch: X has {len(X)} rows, but y has {len(y_arr)} records."
+            )
+        y_series = pd.Series(y_arr, index=X.index, name=TARGET_COLUMN)
     elif isinstance(y, pd.Series):
         y_series = y
     else:
@@ -104,9 +117,11 @@ def _validate_split_inputs(
     if not (0.0 < test_size_float < 1.0):
         raise ValueError(f"test_size must be strictly between 0 and 1 (exclusive), got {test_size_float}.")
 
-    # 8. Random State Validation
+    # 8. Random State Validation (explicitly reject booleans since isinstance(True, int) is True)
     if random_state is not None:
-        if not isinstance(random_state, (int, np.integer, np.random.Generator)):
+        if isinstance(random_state, bool) or not isinstance(
+            random_state, (int, np.integer, np.random.Generator)
+        ):
             raise TypeError(
                 f"random_state must be an int, None, or numpy.random.Generator, got {type(random_state).__name__}."
             )

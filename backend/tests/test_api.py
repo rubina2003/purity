@@ -113,6 +113,9 @@ class TestPurityAPI(unittest.TestCase):
         self.assertIn("estimated_probability_class_1", lr_res)
         self.assertGreaterEqual(lr_res["estimated_probability_class_1"], 0.0)
         self.assertLessEqual(lr_res["estimated_probability_class_1"], 1.0)
+        self.assertAlmostEqual(lr_res["threshold"], 0.50, places=6)
+        self.assertEqual(lr_res["score_type"], "estimated_sigmoid_probability")
+        self.assertEqual(lr_res["calibration_status"], "uncalibrated")
 
         # 2. SVM outputs
         self.assertIn("svm", results)
@@ -122,9 +125,12 @@ class TestPurityAPI(unittest.TestCase):
         self.assertIn(svm_res["predicted_label"], ("Non-potable", "Potable"))
         self.assertIn("decision_score", svm_res)
         self.assertIsInstance(svm_res["decision_score"], (int, float))
+        self.assertAlmostEqual(svm_res["threshold"], -0.28, places=6)
+        self.assertEqual(svm_res["score_type"], "raw_decision_margin")
+        self.assertEqual(svm_res["raw_decision_margin"], svm_res["decision_score"])
 
-        # Verify SVM decision rule: score >= 0 -> 1, score < 0 -> 0
-        if svm_res["decision_score"] >= 0:
+        # Verify SVM raw decision-margin rule: score >= threshold (-0.28) -> 1, else 0
+        if svm_res["decision_score"] >= svm_res["threshold"]:
             self.assertEqual(svm_res["predicted_class"], 1)
             self.assertEqual(svm_res["predicted_label"], "Potable")
         else:
@@ -137,9 +143,21 @@ class TestPurityAPI(unittest.TestCase):
         self.assertEqual(rf_res["model_name"], "Random Forest")
         self.assertIn(rf_res["predicted_class"], (0, 1))
         self.assertIn(rf_res["predicted_label"], ("Non-potable", "Potable"))
+        self.assertIn("soft_leaf_score", rf_res)
+        self.assertIn("hard_vote_proportion", rf_res)
         self.assertIn("class_1_vote_proportion", rf_res)
-        self.assertGreaterEqual(rf_res["class_1_vote_proportion"], 0.0)
-        self.assertLessEqual(rf_res["class_1_vote_proportion"], 1.0)
+        self.assertGreaterEqual(rf_res["soft_leaf_score"], 0.0)
+        self.assertLessEqual(rf_res["soft_leaf_score"], 1.0)
+        self.assertGreaterEqual(rf_res["hard_vote_proportion"], 0.0)
+        self.assertLessEqual(rf_res["hard_vote_proportion"], 1.0)
+        # Legacy DB compatibility key must always equal hard_vote_proportion, never soft_leaf_score
+        self.assertEqual(rf_res["class_1_vote_proportion"], rf_res["hard_vote_proportion"])
+        self.assertEqual(rf_res["scoring_mode"], "soft_leaf")
+        self.assertEqual(rf_res["score_type"], "uncalibrated_soft_leaf_proportion")
+        self.assertEqual(rf_res["calibration_status"], "uncalibrated")
+        self.assertAlmostEqual(rf_res["threshold"], 0.47, places=6)
+        expected_rf_class = 1 if rf_res["soft_leaf_score"] >= rf_res["threshold"] else 0
+        self.assertEqual(rf_res["predicted_class"], expected_rf_class)
 
     def test_06_prediction_with_missing_values_imputed(self):
         """Verify null and empty string measurements use frozen training mean imputation."""
@@ -339,9 +357,24 @@ class TestPurityAPI(unittest.TestCase):
         self.assertIn("svm", models)
         self.assertIn("random_forest", models)
 
-        self.assertEqual(models["logistic_regression"]["candidate_id"], "LR-2")
-        self.assertEqual(models["svm"]["candidate_id"], "SVM-3")
-        self.assertEqual(models["random_forest"]["candidate_id"], "RF-Base")
+        self.assertEqual(models["logistic_regression"]["candidate_id"], "LR-2-Stage6")
+        self.assertEqual(models["logistic_regression"]["decision_threshold"], 0.5)
+        self.assertEqual(models["logistic_regression"]["calibration_status"], "uncalibrated")
+
+        self.assertEqual(models["svm"]["candidate_id"], "SVM-3-Stage6")
+        self.assertEqual(models["svm"]["role"], "primary")
+        self.assertEqual(models["svm"]["decision_threshold"], -0.28)
+        self.assertEqual(models["svm"]["score_type"], "raw_decision_margin")
+
+        self.assertEqual(models["random_forest"]["candidate_id"], "RF-Reg-SoftLeaf-Stage6")
+        self.assertEqual(models["random_forest"]["scoring_mode"], "soft_leaf")
+        self.assertEqual(models["random_forest"]["decision_threshold"], 0.47)
+        self.assertEqual(models["random_forest"]["calibration_status"], "uncalibrated")
+        self.assertTrue(models["random_forest"]["hard_vote_comparison_available"])
+        self.assertEqual(models["random_forest"]["hyperparameters"]["max_depth"], 12)
+        self.assertEqual(models["random_forest"]["hyperparameters"]["min_samples_leaf"], 3)
+        self.assertEqual(models["random_forest"]["hyperparameters"]["max_features"], 4)
+        self.assertIn("disclaimer", info)
 
         # Crucial: verify internal weights and tree nodes are NOT exposed
         json_str = json.dumps(data)
@@ -396,6 +429,54 @@ class TestPurityAPI(unittest.TestCase):
             self.assertEqual(health_res.status_code, 503)
         finally:
             model_service._is_initialized = orig_state
+
+    def test_22_rf_soft_leaf_vs_hard_vote_distinction_and_legacy_compat(self):
+        """Stage 7: Verify RF soft-leaf drives prediction while hard-vote is preserved separately for legacy history."""
+        import pandas as pd
+
+        samples = [
+            self.valid_payload["features"],
+            {
+                "ph": 6.4, "Hardness": 225.0, "Solids": 26000.0, "Chloramines": 8.5,
+                "Sulfate": 280.0, "Conductivity": 490.0, "Organic_carbon": 15.0,
+                "Trihalomethanes": 72.0, "Turbidity": 4.2,
+            },
+            {
+                "ph": 7.8, "Hardness": 145.0, "Solids": 11000.0, "Chloramines": 5.5,
+                "Sulfate": 350.0, "Conductivity": 360.0, "Organic_carbon": 10.0,
+                "Trihalomethanes": 55.0, "Turbidity": 2.8,
+            },
+        ]
+        saw_distinct = False
+        for feat in samples:
+            resp = self.client.post(
+                "/api/predict",
+                data=json.dumps({"features": feat}),
+                content_type="application/json",
+            )
+            self.assertEqual(resp.status_code, 200)
+            rf_res = resp.get_json()["results"]["random_forest"]
+            # Legacy compatibility key must ALWAYS match hard_vote_proportion
+            self.assertEqual(rf_res["class_1_vote_proportion"], rf_res["hard_vote_proportion"])
+            # Deployed classification must strictly follow soft_leaf_score >= threshold (0.470)
+            self.assertEqual(rf_res["predicted_class"], 1 if rf_res["soft_leaf_score"] >= 0.47 else 0)
+            if abs(rf_res["soft_leaf_score"] - rf_res["hard_vote_proportion"]) > 1e-4:
+                saw_distinct = True
+
+            # Verify direct ModelService scores match underlying model methods
+            X_df = pd.DataFrame([feat], columns=CANONICAL_FEATURES)
+            X_proc = model_service._scaler.transform(model_service._imputer.transform(X_df))
+            self.assertAlmostEqual(
+                rf_res["soft_leaf_score"],
+                round(float(model_service._rf_model.predict_soft_leaf_proba(X_proc)[0, 1]), 5),
+                places=5,
+            )
+            self.assertAlmostEqual(
+                rf_res["hard_vote_proportion"],
+                round(float(model_service._rf_model.predict_hard_vote_proba(X_proc)[0, 1]), 5),
+                places=5,
+            )
+        self.assertTrue(saw_distinct, "Expected soft-leaf and hard-vote scores to differ on at least one sample.")
 
 
 if __name__ == "__main__":

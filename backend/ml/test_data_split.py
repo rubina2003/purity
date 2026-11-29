@@ -266,6 +266,53 @@ class TestStratifiedTrainTestSplit(unittest.TestCase):
         self.assertEqual(summary["test_class_counts"][0], 400)
         self.assertEqual(summary["test_class_counts"][1], 256)
 
+    def test_13_stage1_boolean_random_state_and_target_leakage_rejected(self) -> None:
+        """Stage 1: Reject boolean random_state, Potability inside X, and malformed y arrays."""
+        idx_0 = self.y[self.y == 0].index[:10]
+        idx_1 = self.y[self.y == 1].index[:10]
+        both_idx = idx_0.append(idx_1)
+        X_sub = self.X.loc[both_idx].copy()
+        y_sub = self.y.loc[both_idx].copy()
+
+        # Boolean random_state must raise TypeError
+        with self.assertRaises(TypeError):
+            stratified_train_test_split(X_sub, y_sub, test_size=0.20, random_state=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            stratified_train_test_split(X_sub, y_sub, test_size=0.20, random_state=False)  # type: ignore[arg-type]
+
+        # Target column inside X must raise ValueError (target leakage)
+        X_leak = X_sub.copy()
+        X_leak[TARGET_COLUMN] = y_sub
+        with self.assertRaises(ValueError) as ctx_leak:
+            stratified_train_test_split(X_leak, y_sub, test_size=0.20, random_state=42)
+        self.assertIn("leakage", str(ctx_leak.exception).lower())
+
+        # 2D y array must raise clear 1D ValueError before Series construction
+        y_2d = np.column_stack([y_sub.to_numpy(), y_sub.to_numpy()])
+        with self.assertRaises(ValueError) as ctx_2d:
+            stratified_train_test_split(X_sub, y_2d, test_size=0.20, random_state=42)
+        self.assertIn("1-dimensional", str(ctx_2d.exception).lower())
+
+        # Mismatched-length list y must raise clear length mismatch ValueError
+        with self.assertRaises(ValueError) as ctx_len:
+            stratified_train_test_split(X_sub, [0, 1] * 5, test_size=0.20, random_state=42)
+        self.assertIn("length mismatch", str(ctx_len.exception).lower())
+
+    def test_14_stage1_small_partition_boundary_and_array_y(self) -> None:
+        """Stage 1: Verify small-partition clamping [1, n_cls - 1] and 1D list/ndarray y support."""
+        X_tiny = pd.DataFrame({"a": [1.0, 2.0, 3.0, 4.0], "b": [5.0, 6.0, 7.0, 8.0]})
+        y_list = [0, 0, 1, 1]
+
+        X_tr, X_te, y_tr, y_te = stratified_train_test_split(
+            X_tiny, y_list, test_size=0.05, random_state=42
+        )
+        # Each class has n_cls=2; clamping guarantees 1 train and 1 test per class
+        self.assertEqual(len(X_tr), 2)
+        self.assertEqual(len(X_te), 2)
+        self.assertEqual(set(y_tr.tolist()), {0, 1})
+        self.assertEqual(set(y_te.tolist()), {0, 1})
+        self.assertTrue(set(X_tr.index).isdisjoint(set(X_te.index)))
+
 
 if __name__ == "__main__":
     unittest.main()

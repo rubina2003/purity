@@ -81,7 +81,8 @@ class _DecisionTree:
         min_samples_split: Minimum number of samples required to attempt a binary split.
         min_samples_leaf: Minimum number of samples required in each resulting child leaf.
         max_features_count: Number of candidate features evaluated at each split node.
-        min_impurity_decrease: Minimum required reduction in weighted Gini impurity.
+        min_impurity_decrease: Minimum required sample-weighted Gini impurity reduction:
+            (n_node / n_bootstrap) * (parent_gini - weighted_child_gini).
         rng: Deterministic NumPy Generator instance for random feature subspace selection.
 
     Attributes:
@@ -143,7 +144,8 @@ class _DecisionTree:
         3. Sample count limit: node sample count < min_samples_split.
         4. Leaf capacity limit: node sample count < 2 * min_samples_leaf.
         5. No eligible split: candidate thresholds cannot satisfy min_samples_leaf.
-        6. Impurity decrease threshold: best impurity decrease <= min_impurity_decrease.
+        6. Impurity decrease threshold: best sample-weighted impurity reduction
+           (n_node / n_bootstrap) * local_gain <= min_impurity_decrease.
 
         Leaf Prediction Rule:
         Predicts majority class. If counts are equal (50/50 tie), deterministically predicts 0.
@@ -234,10 +236,11 @@ class _DecisionTree:
 
                 child_gini = (n_L / n_samples) * gini_L + (n_R / n_samples) * gini_R
                 gain = impurity - child_gini
+                weighted_gain = (n_samples / self.n_bootstrap_) * gain
 
-                # Check minimum impurity decrease and strict superiority over best_gain
+                # Check sample-weighted impurity decrease: (n_node / n_bootstrap) * local_gain
                 # Strict > with 1e-12 keeps the first seen in case of near-ties (lower feature index & threshold)
-                if gain > self.min_impurity_decrease and gain > (best_gain + 1e-12):
+                if weighted_gain > self.min_impurity_decrease and gain > (best_gain + 1e-12):
                     best_gain = gain
                     best_feat_idx = int(feat_idx)
                     best_threshold = threshold
@@ -298,6 +301,29 @@ class _DecisionTree:
                 node = node.right
         return node.predicted_class
 
+    def _predict_leaf_proba_row(self, x: np.ndarray) -> float:
+        """Traverse tree from root to leaf and return terminal leaf class-1 proportion.
+
+        Raises:
+            ValueError: If the terminal leaf has invalid or empty class counts.
+        """
+        node = self.root_
+        while not node.is_leaf:
+            if x[node.feature_index] <= node.threshold:
+                node = node.left
+            else:
+                node = node.right
+
+        if node.class_counts is None or len(node.class_counts) != 2:
+            raise ValueError(f"Terminal leaf has malformed class_counts: {node.class_counts!r}.")
+        c0, c1 = int(node.class_counts[0]), int(node.class_counts[1])
+        total = c0 + c1
+        if c0 < 0 or c1 < 0 or total <= 0:
+            raise ValueError(
+                f"Terminal leaf has invalid or empty class counts: ({c0}, {c1})."
+            )
+        return float(c1 / total)
+
     def predict(self, X: np.ndarray) -> np.ndarray:
         """Predict binary classes {0, 1} for each sample in 2D NumPy array X.
 
@@ -308,6 +334,10 @@ class _DecisionTree:
             1D NumPy array of integers {0, 1} of shape (n_samples,).
         """
         return np.array([self._predict_row(row) for row in X], dtype=int)
+
+    def predict_leaf_proba(self, X: np.ndarray) -> np.ndarray:
+        """Return terminal leaf class-1 proportion in [0.0, 1.0] for each sample in X."""
+        return np.array([self._predict_leaf_proba_row(row) for row in X], dtype=float)
 
 
 class ManualRandomForest:
@@ -331,7 +361,8 @@ class ManualRandomForest:
         min_samples_leaf: Minimum samples required in each child leaf node (default: 1).
         max_features: Candidate feature count configuration ('sqrt', 'log2', or int).
         random_state: Integer seed for reproducible pseudo-random number generation.
-        min_impurity_decrease: Minimum required reduction in weighted Gini impurity.
+        min_impurity_decrease: Minimum required sample-weighted Gini impurity reduction:
+            (n_node / n_bootstrap) * (parent_gini - weighted_child_gini).
         estimators_: List of fitted _DecisionTree instances in the ensemble.
         classes_: Binary class labels array np.array([0, 1]).
         feature_names_in_: List of input feature names observed during fit().
@@ -340,6 +371,8 @@ class ManualRandomForest:
         feature_importances_: Normalized forest-level feature importance array summing to 1.0.
         is_fitted_: Boolean flag indicating whether the ensemble has been fitted.
     """
+
+    SUPPORTED_SCORING_MODES = ("hard_vote", "soft_leaf")
 
     def __init__(
         self,
@@ -350,6 +383,8 @@ class ManualRandomForest:
         max_features: Union[str, int] = "sqrt",
         random_state: Optional[int] = 42,
         min_impurity_decrease: float = 0.0,
+        scoring_mode: str = "hard_vote",
+        threshold: float = 0.50,
     ) -> None:
         """Initialize ManualRandomForest with hyperparameters and deterministic seed.
 
@@ -360,7 +395,10 @@ class ManualRandomForest:
             min_samples_leaf: Minimum samples in a leaf. Integer >= 1.
             max_features: Number of features per split: 'sqrt', 'log2', or positive int.
             random_state: Deterministic random seed integer or None.
-            min_impurity_decrease: Minimum required Gini decrease (finite float >= 0.0).
+            min_impurity_decrease: Minimum sample-weighted Gini impurity decrease
+                (n_node / n_bootstrap) * local_gain (finite float >= 0.0).
+            scoring_mode: Ensemble scoring strategy: 'hard_vote' (default) or 'soft_leaf'.
+            threshold: Decision threshold in (0.0, 1.0) applied to class-1 score (default: 0.50).
 
         Raises:
             TypeError: If hyperparameters have invalid types (e.g. booleans).
@@ -373,6 +411,8 @@ class ManualRandomForest:
         self.max_features: Union[str, int] = max_features
         self.random_state: Optional[int] = random_state
         self.min_impurity_decrease: float = min_impurity_decrease
+        self.scoring_mode: str = scoring_mode
+        self.threshold: float = threshold
 
         self._validate_constructor_params()
 
@@ -461,7 +501,11 @@ class ManualRandomForest:
                 self.random_state, (int, np.integer)
             ):
                 raise TypeError(
-                    f"random_state must be an integer or None, got {type(self.random_state).__name__}."
+                    f"random_state must be a non-negative integer or None, got {type(self.random_state).__name__}."
+                )
+            if self.random_state < 0:
+                raise ValueError(
+                    f"random_state must be a non-negative integer (>= 0) or None, got {self.random_state}."
                 )
 
         # Validate min_impurity_decrease
@@ -475,6 +519,28 @@ class ManualRandomForest:
             raise ValueError(
                 f"min_impurity_decrease must be a finite float >= 0.0, got {self.min_impurity_decrease}."
             )
+
+        # Validate scoring_mode
+        if not isinstance(self.scoring_mode, str):
+            raise TypeError(
+                f"scoring_mode must be a string in {self.SUPPORTED_SCORING_MODES}, "
+                f"got {type(self.scoring_mode).__name__}."
+            )
+        if self.scoring_mode not in self.SUPPORTED_SCORING_MODES:
+            raise ValueError(
+                f"scoring_mode must be one of {self.SUPPORTED_SCORING_MODES}, got '{self.scoring_mode}'."
+            )
+
+        # Validate threshold
+        if isinstance(self.threshold, bool) or not isinstance(self.threshold, (int, float)):
+            raise TypeError(
+                f"threshold must be a float in (0.0, 1.0), got {type(self.threshold).__name__}."
+            )
+        if not np.isfinite(self.threshold) or not (0.0 < float(self.threshold) < 1.0):
+            raise ValueError(
+                f"threshold must be strictly within (0.0, 1.0), got {self.threshold}."
+            )
+        self.threshold = float(self.threshold)
 
     @staticmethod
     def _gini_impurity(y: Union[np.ndarray, List[int], pd.Series]) -> float:
@@ -578,9 +644,9 @@ class ManualRandomForest:
             duplicates = X.columns[X.columns.duplicated()].tolist()
             raise ValueError(f"Input DataFrame contains duplicate column names: {duplicates}")
 
-        # Check for non-numeric data types
+        # Check for boolean or non-numeric data types
         for col in X.columns:
-            if not pd.api.types.is_numeric_dtype(X[col]):
+            if pd.api.types.is_bool_dtype(X[col]) or not pd.api.types.is_numeric_dtype(X[col]):
                 raise TypeError(f"Column '{col}' must have numeric dtype, got '{X[col].dtype}'.")
 
         # Reject missing values (imputation must precede classification)
@@ -589,7 +655,7 @@ class ManualRandomForest:
             raise ValueError(f"Input contains missing (NaN) values: {null_summary}.")
 
         # Reject infinite values (+inf or -inf)
-        if np.isinf(X.to_numpy(dtype=float)).any():
+        if np.isinf(X.to_numpy(dtype=float, na_value=np.nan)).any():
             raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
 
         if is_fit:
@@ -644,17 +710,17 @@ class ManualRandomForest:
             )
 
         if isinstance(y, pd.Series):
-            if not pd.api.types.is_numeric_dtype(y):
+            if pd.api.types.is_bool_dtype(y) or not pd.api.types.is_numeric_dtype(y):
                 raise TypeError(f"Target Series y must have numeric dtype, got '{y.dtype}'.")
             if not X.index.equals(y.index):
                 raise ValueError(
                     "Index mismatch: X and y must have identical row indices and ordering."
                 )
-            y_arr = y.to_numpy(dtype=float, copy=True)
+            y_arr = y.to_numpy(dtype=float, na_value=np.nan, copy=True)
         else:
             if y.ndim != 1:
                 raise ValueError(f"y must be a 1-dimensional array, got shape {y.shape}.")
-            if not np.issubdtype(y.dtype, np.number):
+            if y.dtype == np.bool_ or not np.issubdtype(y.dtype, np.number):
                 raise TypeError(f"Target array y must have numeric dtype, got '{y.dtype}'.")
             y_arr = y.astype(float, copy=True)
 
@@ -662,21 +728,20 @@ class ManualRandomForest:
         if np.any(np.isnan(y_arr)) or np.any(np.isinf(y_arr)):
             raise ValueError("Target y contains missing (NaN) or infinite (+inf / -inf) values.")
 
-        # Validate unique classes
+        # Validate unique classes: must be strictly exact binary {0.0, 1.0}
         unique_vals = np.unique(y_arr)
-        if len(unique_vals) == 1:
+        invalid_vals = [float(v) for v in unique_vals if v not in (0.0, 1.0)]
+        if invalid_vals:
+            raise ValueError(
+                f"Target labels must be strictly binary {{0, 1}}, got: {unique_vals.tolist()}"
+            )
+        if len(unique_vals) < 2:
             raise ValueError(
                 f"Training target contains only one class ({unique_vals[0]}). "
                 f"Both binary classes {{0, 1}} must be represented during fitting."
             )
 
-        float_unique = set(np.round(unique_vals, 10))
-        if float_unique != {0.0, 1.0}:
-            raise ValueError(
-                f"Target labels must be strictly binary {{0, 1}}, got: {unique_vals.tolist()}"
-            )
-
-        return y_arr.astype(int)
+        return np.where(y_arr == 1.0, 1, 0).astype(int)
 
     def fit(
         self,
@@ -706,7 +771,7 @@ class ManualRandomForest:
         y_validated = self._validate_y(y, X_validated)
 
         # Extract NumPy views without modifying original inputs
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = X_validated.to_numpy(dtype=float, na_value=np.nan, copy=True)
         y_vec = y_validated.astype(int, copy=True)
 
         n_samples, n_features = X_mat.shape
@@ -754,30 +819,25 @@ class ManualRandomForest:
         self.is_fitted_ = True
         return self
 
-    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
-        """Calculate uncalibrated class vote proportions across the ensemble.
+    def _validate_scoring_mode_arg(self, scoring_mode: Optional[str]) -> str:
+        """Resolve and validate an explicit or default scoring_mode."""
+        mode = self.scoring_mode if scoring_mode is None else scoring_mode
+        if not isinstance(mode, str):
+            raise TypeError(
+                f"scoring_mode must be a string in {self.SUPPORTED_SCORING_MODES}, got {type(mode).__name__}."
+            )
+        if mode not in self.SUPPORTED_SCORING_MODES:
+            raise ValueError(
+                f"scoring_mode must be one of {self.SUPPORTED_SCORING_MODES}, got '{mode}'."
+            )
+        return mode
+
+    def predict_hard_vote_proba(self, X: pd.DataFrame) -> np.ndarray:
+        """Calculate uncalibrated hard-vote proportions across the ensemble.
 
         Formula:
-            P(class k | x) = (1 / T) * sum_{t=1}^T I(y_hat_t == k)
+            P_hard(class 1 | x) = (1 / T) * sum_{t=1}^T I(y_hat_t(x) == 1)
         where T is the number of trees in the ensemble.
-
-        CRITICAL STATISTICAL NOTICE:
-        These values represent internal ensemble vote fractions and are NOT calibrated
-        posterior probabilities. They must not be interpreted as physical certainty of water safety.
-
-        Args:
-            X: Input feature DataFrame of shape (n_samples, n_features).
-
-        Returns:
-            2D NumPy array of shape (n_samples, 2):
-                - Column 0: Proportion of trees voting Non-potable (class 0).
-                - Column 1: Proportion of trees voting Potable (class 1).
-            Row values sum to 1.0.
-
-        Raises:
-            RuntimeError: If called before model is fitted.
-            TypeError: If X is not a pandas DataFrame or contains non-numeric data.
-            ValueError: If feature columns mismatch or contain NaNs/infs.
         """
         if not self.is_fitted_:
             raise RuntimeError(
@@ -786,7 +846,7 @@ class ManualRandomForest:
             )
 
         X_validated = self._validate_X(X, is_fit=False)
-        X_mat = X_validated.to_numpy(dtype=float, copy=True)
+        X_mat = X_validated.to_numpy(dtype=float, na_value=np.nan, copy=True)
 
         # Collect binary predictions from all fitted trees: shape (n_estimators, n_samples)
         all_tree_preds = np.array([tree.predict(X_mat) for tree in self.estimators_])
@@ -799,29 +859,75 @@ class ManualRandomForest:
 
         return np.column_stack([p0, p1])
 
-    def predict(self, X: pd.DataFrame) -> np.ndarray:
-        """Predict binary class labels {0, 1} for input samples using majority voting.
+    def predict_soft_leaf_proba(self, X: pd.DataFrame) -> np.ndarray:
+        """Calculate uncalibrated soft-leaf class proportions across the ensemble.
 
-        Majority Decision Rule:
-            y_hat = 1 if votes(1) > votes(0) else 0
+        Formula:
+            P_soft(class 1 | x) = (1 / T) * sum_{t=1}^T [c_{1,t}(x) / (c_{0,t}(x) + c_{1,t}(x))]
+        where (c_{0,t}(x), c_{1,t}(x)) are the bootstrap training class counts of the
+        terminal leaf reached by x in tree t.
 
-        Tie-Breaking Rule:
-            In case of an exact 50/50 vote tie between trees, class 0 is deterministically chosen.
-
-        Args:
-            X: Input feature DataFrame of shape (n_samples, n_features).
-
-        Returns:
-            1D NumPy array of integers {0, 1} of shape (n_samples,).
-
-        Raises:
-            RuntimeError: If called before model is fitted.
-            TypeError: If X is not a pandas DataFrame or contains non-numeric data.
-            ValueError: If feature columns mismatch or contain NaNs/infs.
+        CRITICAL STATISTICAL NOTICE:
+        These values are uncalibrated mean terminal-leaf proportions, NOT calibrated
+        posterior probabilities.
         """
-        proba = self.predict_proba(X)
+        if not self.is_fitted_:
+            raise RuntimeError(
+                "ManualRandomForest instance is not fitted yet. "
+                "Call fit() before using predict_soft_leaf_proba()."
+            )
+
+        X_validated = self._validate_X(X, is_fit=False)
+        X_mat = X_validated.to_numpy(dtype=float, na_value=np.nan, copy=True)
+
+        all_leaf_p1 = np.array([tree.predict_leaf_proba(X_mat) for tree in self.estimators_], dtype=float)
+        p1 = np.clip(np.mean(all_leaf_p1, axis=0), 0.0, 1.0)
+        p0 = 1.0 - p1
+        return np.column_stack([p0, p1])
+
+    def predict_proba(
+        self,
+        X: pd.DataFrame,
+        scoring_mode: Optional[str] = None,
+    ) -> np.ndarray:
+        """Calculate uncalibrated class-0 / class-1 ensemble scores.
+
+        Dispatches to hard-vote proportions ('hard_vote', default) or soft-leaf
+        proportions ('soft_leaf') using the same fitted decision trees.
+
+        CRITICAL STATISTICAL NOTICE:
+        Neither hard-vote nor soft-leaf outputs are calibrated Bayesian posterior
+        probabilities and must not be interpreted as laboratory guarantees of water safety.
+        """
+        mode = self._validate_scoring_mode_arg(scoring_mode)
+        if mode == "soft_leaf":
+            return self.predict_soft_leaf_proba(X)
+        return self.predict_hard_vote_proba(X)
+
+    def predict(
+        self,
+        X: pd.DataFrame,
+        threshold: Optional[float] = None,
+        scoring_mode: Optional[str] = None,
+    ) -> np.ndarray:
+        """Predict binary class labels {0, 1} using the configured scoring mode and threshold.
+
+        Decision Rule:
+            - At threshold == 0.50: y_hat = 1 if p1 > 0.50 else 0 (exact 50/50 tie -> 0).
+            - At threshold != 0.50: y_hat = 1 if p1 >= threshold else 0.
+        """
+        eff_thr = self.threshold if threshold is None else threshold
+        if isinstance(eff_thr, bool) or not isinstance(eff_thr, (int, float)):
+            raise TypeError(f"threshold must be a float in (0.0, 1.0), got {type(eff_thr).__name__}.")
+        if not np.isfinite(eff_thr) or not (0.0 < float(eff_thr) < 1.0):
+            raise ValueError(f"threshold must be strictly within (0.0, 1.0), got {eff_thr}.")
+        eff_thr = float(eff_thr)
+
+        proba = self.predict_proba(X, scoring_mode=scoring_mode)
         p0 = proba[:, 0]
         p1 = proba[:, 1]
-        # Majority voting with tie-breaking: predict 1 strictly if p1 > p0, else 0 (tie -> 0)
-        return np.where(p1 > p0, 1, 0).astype(int)
+        if eff_thr == 0.50:
+            # Preserves exact 50/50 tie-breaking -> class 0
+            return np.where(p1 > p0, 1, 0).astype(int)
+        return np.where(p1 >= eff_thr, 1, 0).astype(int)
 

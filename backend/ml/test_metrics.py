@@ -22,6 +22,7 @@ from backend.ml.eda import CANONICAL_FEATURES, DEFAULT_DATA_PATH
 from backend.ml.imputation import ManualImputer
 from backend.ml.metrics import (
     accuracy_score,
+    average_precision_score,
     balanced_accuracy_score,
     confusion_matrix,
     evaluate_classification,
@@ -29,10 +30,13 @@ from backend.ml.metrics import (
     macro_f1_score,
     macro_precision_score,
     macro_recall_score,
+    matthews_corrcoef,
+    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
     roc_curve,
+    specificity_score,
 )
 from backend.ml.scaling import ManualStandardScaler
 
@@ -340,6 +344,125 @@ class TestManualMetrics(unittest.TestCase):
         self.assertEqual(metrics["class_0"]["support"], 4)
         self.assertEqual(metrics["class_1"]["support"], 4)
         self.assertIsNotNone(metrics["roc_auc"])
+        self.assertIn("specificity", metrics)
+        self.assertIn("mcc", metrics)
+        self.assertIn("average_precision", metrics)
+        self.assertIsNotNone(metrics["average_precision"])
+
+    # -------------------------------------------------------------------------
+    # Stage 1 Corrections & Extended Metrics Tests
+    # -------------------------------------------------------------------------
+
+    def test_28_stage1_reject_strings_booleans_none_and_bool_pos_label(self) -> None:
+        """Stage 1: Reject string labels, boolean labels, object arrays with None, and bool pos_label."""
+        with self.assertRaises(TypeError):
+            confusion_matrix(["0", "1", "0", "1"], ["0", "1", "1", "0"])
+        with self.assertRaises(TypeError):
+            confusion_matrix([False, True, False, True], [False, True, True, False])
+        with self.assertRaises(TypeError):
+            roc_auc_score([0, 1, 0, 1], [False, True, False, True])
+        with self.assertRaises(TypeError):
+            roc_auc_score([0, 1, 0, 1], ["0.1", "0.9", "0.2", "0.8"])
+        with self.assertRaises(ValueError):
+            confusion_matrix(np.array([0, 1, None, 0], dtype=object), [0, 1, 0, 0])
+        with self.assertRaises(TypeError):
+            precision_score(self.y_true, self.y_pred, pos_label=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            recall_score(self.y_true, self.y_pred, pos_label=False)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            f1_score(self.y_true, self.y_pred, pos_label=True)  # type: ignore[arg-type]
+
+    def test_29_stage1_single_class_balanced_accuracy_and_macro_conventions(self) -> None:
+        """Stage 1: Verify single-class conventions for balanced_accuracy and macro metrics."""
+        y_single = np.array([0, 0, 0, 0])
+
+        # 1. All-correct predictions on single-class ground truth -> 1.0 across all
+        y_pred_perfect = np.array([0, 0, 0, 0])
+        self.assertAlmostEqual(balanced_accuracy_score(y_single, y_pred_perfect), 1.0, places=6)
+        self.assertAlmostEqual(macro_precision_score(y_single, y_pred_perfect), 1.0, places=6)
+        self.assertAlmostEqual(macro_recall_score(y_single, y_pred_perfect), 1.0, places=6)
+        self.assertAlmostEqual(macro_f1_score(y_single, y_pred_perfect), 1.0, places=6)
+
+        # 2. Partially incorrect (1 false positive of absent class 1)
+        y_pred_partial = np.array([0, 0, 0, 1])
+        # balanced_accuracy averages strictly over present ground-truth classes ({0}) -> 3/4 = 0.75
+        self.assertAlmostEqual(balanced_accuracy_score(y_single, y_pred_partial), 0.75, places=6)
+        # macro averages over union(y_true, y_pred) = {0, 1}: p0=1.0, p1=0.0 -> 0.5; r0=0.75, r1=0.0 -> 0.375
+        self.assertAlmostEqual(macro_precision_score(y_single, y_pred_partial), 0.5, places=6)
+        self.assertAlmostEqual(macro_recall_score(y_single, y_pred_partial), 0.375, places=6)
+        self.assertAlmostEqual(macro_f1_score(y_single, y_pred_partial), (6.0 / 7.0) / 2.0, places=6)
+
+        # 3. All-incorrect predictions -> 0.0 across all
+        y_pred_wrong = np.array([1, 1, 1, 1])
+        self.assertAlmostEqual(balanced_accuracy_score(y_single, y_pred_wrong), 0.0, places=6)
+        self.assertAlmostEqual(macro_precision_score(y_single, y_pred_wrong), 0.0, places=6)
+        self.assertAlmostEqual(macro_recall_score(y_single, y_pred_wrong), 0.0, places=6)
+        self.assertAlmostEqual(macro_f1_score(y_single, y_pred_wrong), 0.0, places=6)
+
+    def test_30_stage1_roc_curve_inf_threshold_and_auc_equivalence(self) -> None:
+        """Stage 1: Verify roc_curve initial +inf threshold and exact equivalence with roc_auc_score."""
+        # Very large finite scores where max_score + 1.0 == max_score in float64
+        y_true = np.array([0, 0, 1, 1])
+        y_huge = np.array([1e18, 2e18, 3e18, 4e18])
+        fpr, tpr, thresholds = roc_curve(y_true, y_huge)
+        self.assertTrue(np.isposinf(thresholds[0]))
+        self.assertGreater(thresholds[0], thresholds[1])
+
+        # Exact equivalence against Wilcoxon-Mann-Whitney ROC-AUC with ties and negative SVM margins
+        y_tied = np.array([0, 0, 0, 1, 1, 1])
+        s_tied = np.array([-3.5, -0.2, 0.5, -0.2, 0.5, 2.7])
+        fpr_t, tpr_t, _ = roc_curve(y_tied, s_tied)
+        trapz_auc = float(np.trapezoid(tpr_t, fpr_t)) if hasattr(np, "trapezoid") else float(np.trapz(tpr_t, fpr_t))
+        self.assertAlmostEqual(trapz_auc, roc_auc_score(y_tied, s_tied), places=12)
+
+    def test_31_stage1_specificity_and_matthews_corrcoef(self) -> None:
+        """Stage 1: Verify specificity_score and matthews_corrcoef on exact known examples."""
+        # SetUp fixture: TN=2, FP=2, FN=1, TP=3
+        # Specificity = TN / (TN + FP) = 2 / 4 = 0.5
+        self.assertAlmostEqual(specificity_score(self.y_true, self.y_pred), 0.5, places=6)
+        # MCC = (3*2 - 2*1) / sqrt((3+2)*(3+1)*(2+2)*(2+1)) = 4 / sqrt(5*4*4*3) = 4 / sqrt(240)
+        expected_mcc = 4.0 / np.sqrt(240.0)
+        self.assertAlmostEqual(matthews_corrcoef(self.y_true, self.y_pred), expected_mcc, places=6)
+
+        # Perfect (+1.0), inverted (-1.0), and degenerate majority-only prediction (0.0)
+        self.assertAlmostEqual(matthews_corrcoef(self.y_true, self.y_true), 1.0, places=6)
+        self.assertAlmostEqual(matthews_corrcoef(self.y_true, 1 - self.y_true), -1.0, places=6)
+        self.assertAlmostEqual(matthews_corrcoef(self.y_true, np.zeros_like(self.y_true)), 0.0, places=6)
+
+        # Zero-division specificity (no class 0 samples)
+        self.assertEqual(specificity_score([1, 1, 1], [1, 0, 1], zero_division=0.0), 0.0)
+
+    def test_32_stage1_precision_recall_curve_and_stepwise_average_precision(self) -> None:
+        """Stage 1: Verify precision_recall_curve and stepwise average_precision_score (incl. ties & SVM margins)."""
+        # Hand-calculated example: y_true=[0, 0, 1, 1], y_score=[0.1, 0.4, 0.35, 0.8]
+        # Ordered desc: (0.8, 1)->P=1.0,R=0.5; (0.4, 0)->P=0.5,R=0.5; (0.35, 1)->P=2/3,R=1.0; (0.1, 0)->P=0.5,R=1.0
+        # Stepwise AP = (0.5-0.0)*1.0 + (0.5-0.5)*0.5 + (1.0-0.5)*(2/3) + (1.0-1.0)*0.5 = 0.5 + 1/3 = 5/6
+        y_true = np.array([0, 0, 1, 1])
+        y_score = np.array([0.1, 0.4, 0.35, 0.8])
+        prec, rec, thresh = precision_recall_curve(y_true, y_score)
+
+        self.assertEqual(len(prec), len(thresh) + 1)
+        self.assertEqual(len(rec), len(thresh) + 1)
+        self.assertEqual(rec[0], 1.0)
+        self.assertEqual(rec[-1], 0.0)
+        self.assertEqual(prec[-1], 1.0)
+        self.assertTrue(np.all(np.diff(thresh) > 0.0))
+        self.assertAlmostEqual(average_precision_score(y_true, y_score), 5.0 / 6.0, places=10)
+
+        # Tied scores: y_score=[0.2, 0.6, 0.6, 0.8] -> boundaries 0.8 (P=1,R=0.5), 0.6 (P=2/3,R=1.0), 0.2 (P=0.5,R=1.0)
+        # Stepwise AP = 0.5*1.0 + 0.5*(2/3) = 5/6
+        y_tied_scores = np.array([0.2, 0.6, 0.6, 0.8])
+        self.assertAlmostEqual(average_precision_score(y_true, y_tied_scores), 5.0 / 6.0, places=10)
+
+        # All-tied scores -> AP equals positive class prevalence (2/4 = 0.5)
+        self.assertAlmostEqual(average_precision_score(y_true, [0.5, 0.5, 0.5, 0.5]), 0.5, places=10)
+
+        # Negative / unbounded SVM decision scores (perfect separation -> AP = 1.0)
+        self.assertAlmostEqual(average_precision_score(y_true, [-5.2, -0.3, 0.1, 4.8]), 1.0, places=10)
+
+        # Single-class y_true must raise ValueError
+        with self.assertRaises(ValueError):
+            average_precision_score([0, 0, 0], [0.1, 0.4, 0.8])
 
 
 class TestValidationExperimentLeakageAndIntegrity(unittest.TestCase):

@@ -17,7 +17,14 @@ function formatTimestamp(isoString) {
 }
 
 function renderVerdictBadge(pred) {
-  const isPotable = pred?.predicted_class === 1 || pred?.predicted_label === 'Potable';
+  if (!pred || typeof pred !== 'object') {
+    return <span className="history-pill">Unavailable</span>;
+  }
+  const isPotable = pred.predicted_class === 1 || pred.predicted_label === 'Potable';
+  const isNonPotable = pred.predicted_class === 0 || pred.predicted_label === 'Non-potable';
+  if (!isPotable && !isNonPotable) {
+    return <span className="history-pill">Unavailable</span>;
+  }
   return (
     <span className={`history-pill ${isPotable ? 'history-pill--potable' : 'history-pill--nonpotable'}`}>
       {isPotable ? 'Potable' : 'Non-potable'}

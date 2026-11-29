@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from backend.ml.data_split import load_and_split_data
-from backend.ml.eda import CANONICAL_FEATURES
+from backend.ml.eda import CANONICAL_FEATURES, TARGET_COLUMN
 
 
 class ManualImputer:
@@ -85,16 +85,28 @@ class ManualImputer:
             duplicates = X.columns[X.columns.duplicated()].tolist()
             raise ValueError(f"Input DataFrame contains duplicate column names: {duplicates}")
 
-        # Check for non-numeric data types
+        # Check for boolean and non-numeric data types (explicitly reject bool since pandas treats it as numeric)
         for col in X.columns:
+            if pd.api.types.is_bool_dtype(X[col]):
+                raise TypeError(
+                    f"Column '{col}' must have numeric dtype, got boolean dtype '{X[col].dtype}'."
+                )
             if not pd.api.types.is_numeric_dtype(X[col]):
                 raise TypeError(f"Column '{col}' must have numeric dtype, got '{X[col].dtype}'.")
 
-        # Check for infinite values
-        if np.isinf(X.to_numpy(dtype=float)).any():
-            raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
+        # Check for infinite values (safely handling nullable numeric dtypes with pd.NA)
+        for col in X.columns:
+            col_arr = X[col].to_numpy(dtype=float, na_value=np.nan)
+            if np.isinf(col_arr).any():
+                raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
 
         if is_fit:
+            # Prevent accidental target leakage during fit
+            if TARGET_COLUMN in X.columns:
+                raise ValueError(
+                    f"Input DataFrame must not contain target column '{TARGET_COLUMN}' (target leakage detected)."
+                )
+
             # Check canonical ordering if the canonical features are present
             if set(CANONICAL_FEATURES).issubset(set(X.columns)):
                 actual_canonical = [c for c in X.columns if c in CANONICAL_FEATURES]
@@ -178,7 +190,7 @@ class ManualImputer:
         self.feature_names_in_ = list(X_validated.columns)
 
         for col in self.feature_names_in_:
-            col_array = X_validated[col].to_numpy(dtype=float)
+            col_array = X_validated[col].to_numpy(dtype=float, na_value=np.nan)
             if self.strategy == "mean":
                 stat = self._compute_mean(col_array)
             elif self.strategy == "median":
@@ -210,7 +222,15 @@ class ManualImputer:
 
         for col in self.feature_names_in_:
             fill_value = self.statistics_[col]
-            X_imputed[col] = X_imputed[col].fillna(fill_value)
+            if isinstance(X_imputed[col].dtype, pd.api.extensions.ExtensionDtype):
+                col_float = pd.Series(
+                    X_imputed[col].to_numpy(dtype=float, na_value=np.nan),
+                    index=X_imputed.index,
+                    name=col,
+                )
+                X_imputed[col] = col_float.fillna(fill_value)
+            else:
+                X_imputed[col] = X_imputed[col].fillna(fill_value)
 
         return X_imputed
 

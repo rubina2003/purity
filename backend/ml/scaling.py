@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from backend.ml.data_split import load_and_split_data
-from backend.ml.eda import CANONICAL_FEATURES
+from backend.ml.eda import CANONICAL_FEATURES, TARGET_COLUMN
 from backend.ml.imputation import ManualImputer
 
 
@@ -49,8 +49,15 @@ class ManualStandardScaler:
         """Initialize the manual standard scaler.
 
         Args:
-            copy: Whether to perform transformations on deep copies of DataFrames.
+            copy: If True (default), transform() and inverse_transform() operate on a
+                  deep copy and leave the input DataFrame unmodified. If False,
+                  transformations mutate the input DataFrame in place.
+
+        Raises:
+            TypeError: If copy is not a boolean.
         """
+        if not isinstance(copy, bool):
+            raise TypeError(f"copy must be a boolean, got {type(copy).__name__}.")
         self.copy: bool = copy
         self.mean_: Dict[str, float] = {}
         self.scale_: Dict[str, float] = {}
@@ -86,12 +93,16 @@ class ManualStandardScaler:
             duplicates = X.columns[X.columns.duplicated()].tolist()
             raise ValueError(f"Input DataFrame contains duplicate column names: {duplicates}")
 
-        # Check for non-numeric data types
+        # Check for boolean and non-numeric data types (explicitly reject bool since pandas treats it as numeric)
         for col in X.columns:
+            if pd.api.types.is_bool_dtype(X[col]):
+                raise TypeError(
+                    f"Column '{col}' must have numeric dtype, got boolean dtype '{X[col].dtype}'."
+                )
             if not pd.api.types.is_numeric_dtype(X[col]):
                 raise TypeError(f"Column '{col}' must have numeric dtype, got '{X[col].dtype}'.")
 
-        # Enforce strict imputation-before-scaling rule: reject missing values
+        # Enforce strict imputation-before-scaling rule: reject missing values (including pd.NA)
         if X.isnull().any().any():
             null_summary = {col: int(cnt) for col, cnt in X.isnull().sum().items() if cnt > 0}
             raise ValueError(
@@ -99,11 +110,19 @@ class ManualStandardScaler:
                 f"Missing-value imputation must be performed before feature scaling."
             )
 
-        # Check for infinite values (+inf or -inf)
-        if np.isinf(X.to_numpy(dtype=float)).any():
-            raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
+        # Check for infinite values (+inf or -inf), safely supporting nullable numeric dtypes
+        for col in X.columns:
+            col_arr = X[col].to_numpy(dtype=float, na_value=np.nan)
+            if np.isinf(col_arr).any():
+                raise ValueError("Input DataFrame contains infinite values (+inf or -inf).")
 
         if is_fit:
+            # Prevent accidental target leakage during fit
+            if TARGET_COLUMN in X.columns:
+                raise ValueError(
+                    f"Input DataFrame must not contain target column '{TARGET_COLUMN}' (target leakage detected)."
+                )
+
             # Check canonical ordering if the canonical features are present
             if set(CANONICAL_FEATURES).issubset(set(X.columns)):
                 actual_canonical = [c for c in X.columns if c in CANONICAL_FEATURES]
@@ -151,7 +170,7 @@ class ManualStandardScaler:
         self.n_samples_seen_ = len(X_validated)
 
         for col in self.feature_names_in_:
-            col_vals = X_validated[col].to_numpy(dtype=float)
+            col_vals = X_validated[col].to_numpy(dtype=float, na_value=np.nan)
 
             mean_val = float(np.mean(col_vals))
             var_val = float(np.var(col_vals, ddof=0))
@@ -181,22 +200,26 @@ class ManualStandardScaler:
             X: Feature DataFrame to standardize (X_train, X_test, or future inference samples).
 
         Returns:
-            Standardized DataFrame with float64 values.
+            Standardized DataFrame with float64 values. When self.copy is True, returns a
+            new deep copy; when self.copy is False, mutates and returns X in place.
         """
         X_validated = self._validate_input_frame(X, is_fit=False)
 
-        # Work on a defensive deep copy
-        X_scaled = X_validated.copy(deep=True).astype(float)
+        if self.copy:
+            X_scaled = X_validated.copy(deep=True).astype(float)
+        else:
+            X_scaled = X_validated
 
         for col in self.feature_names_in_:
             scale = self.scale_[col]
             mean = self.mean_[col]
+            col_vals = X_scaled[col].to_numpy(dtype=float, na_value=np.nan)
 
             # Safe zero-variance handling: map constant features to zeros
             if scale == 0.0 or scale < 1e-12:
-                X_scaled[col] = 0.0
+                X_scaled[col] = np.zeros(len(X_scaled), dtype=float)
             else:
-                X_scaled[col] = (X_scaled[col].to_numpy(dtype=float) - mean) / scale
+                X_scaled[col] = (col_vals - mean) / scale
 
         return X_scaled
 
@@ -221,19 +244,24 @@ class ManualStandardScaler:
             X: Standardized DataFrame.
 
         Returns:
-            Reconstructed DataFrame on original measurement scales.
+            Reconstructed DataFrame on original measurement scales. When self.copy is True,
+            returns a new deep copy; when self.copy is False, mutates and returns X in place.
         """
         X_validated = self._validate_input_frame(X, is_fit=False)
-        X_orig = X_validated.copy(deep=True).astype(float)
+        if self.copy:
+            X_orig = X_validated.copy(deep=True).astype(float)
+        else:
+            X_orig = X_validated
 
         for col in self.feature_names_in_:
             scale = self.scale_[col]
             mean = self.mean_[col]
+            col_vals = X_orig[col].to_numpy(dtype=float, na_value=np.nan)
 
             if scale == 0.0 or scale < 1e-12:
-                X_orig[col] = mean
+                X_orig[col] = np.full(len(X_orig), mean, dtype=float)
             else:
-                X_orig[col] = (X_orig[col].to_numpy(dtype=float) * scale) + mean
+                X_orig[col] = (col_vals * scale) + mean
 
         return X_orig
 

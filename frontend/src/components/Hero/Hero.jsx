@@ -2,6 +2,7 @@ import React, { useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import RippleCanvas from '../RippleCanvas/RippleCanvas';
 import DropletCanvas from '../DropletCanvas/DropletCanvas';
+import HeroGlassCards from '../HeroGlassCards/HeroGlassCards';
 import { RIPPLE_CONFIG } from '../../config/physicsConstants';
 import { triggerWaterRipple } from '../../utils/waterRipple';
 import './Hero.css';
@@ -9,6 +10,7 @@ import './Hero.css';
 export default function Hero({ reducedMotion, isMobile }) {
   const heroRef = useRef(null);
   const rippleRef = useRef(null);
+  const glassCardsRef = useRef(null);
   const focalPointRef = useRef(isMobile ? { x: 0.5, y: 0.28 } : { x: 0.72, y: 0.5 });
 
   const handleStageBoundsChange = useCallback((stageRect) => {
@@ -41,6 +43,14 @@ export default function Hero({ reducedMotion, isMobile }) {
     [isMobile]
   );
 
+  const handleRippleEmit = useCallback((ripple) => {
+    glassCardsRef.current?.pushRipple(ripple);
+  }, []);
+
+  const handleDropletFrame = useCallback((canvas, dropletState) => {
+    glassCardsRef.current?.renderDropletFrame(canvas, dropletState);
+  }, []);
+
   return (
     <section
       ref={heroRef}
@@ -53,6 +63,7 @@ export default function Hero({ reducedMotion, isMobile }) {
         focalPointRef={focalPointRef}
         reducedMotion={reducedMotion}
         isMobile={isMobile}
+        onRippleEmit={!isMobile ? handleRippleEmit : undefined}
       />
 
       <div className="container hero-inner">
@@ -89,12 +100,22 @@ export default function Hero({ reducedMotion, isMobile }) {
         </div>
 
         <div className="hero-visual-col">
-          <DropletCanvas
-            reducedMotion={reducedMotion}
-            isMobile={isMobile}
-            onEmitRippleAtPoint={handleEmitRippleAtPoint}
-            onStageBoundsChange={handleStageBoundsChange}
-          />
+          <div className="hero-droplet-orbit">
+            {!isMobile && (
+              <HeroGlassCards
+                ref={glassCardsRef}
+                heroRef={heroRef}
+                reducedMotion={reducedMotion}
+              />
+            )}
+            <DropletCanvas
+              reducedMotion={reducedMotion}
+              isMobile={isMobile}
+              onEmitRippleAtPoint={handleEmitRippleAtPoint}
+              onStageBoundsChange={handleStageBoundsChange}
+              onDropletFrame={!isMobile ? handleDropletFrame : undefined}
+            />
+          </div>
         </div>
       </div>
 

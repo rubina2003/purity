@@ -49,7 +49,9 @@ def save_prediction(
     svm_score = float(svm_res.get("decision_score", 0.0))
 
     rf_class = int(rf_res.get("predicted_class", 0))
-    rf_vote = float(rf_res.get("class_1_vote_proportion", 0.0))
+    # Preserve legacy column semantics: rf_vote_proportion ALWAYS stores the hard-vote
+    # proportion (never the soft-leaf score) pending the planned database redesign.
+    rf_vote = float(rf_res.get("hard_vote_proportion", rf_res.get("class_1_vote_proportion", 0.0)))
 
     query = """
         INSERT INTO prediction_history (
@@ -89,9 +91,11 @@ def save_prediction(
 
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute(query, params)
-        history_id = cursor.lastrowid
-        cursor.close()
+        try:
+            cursor.execute(query, params)
+            history_id = cursor.lastrowid
+        finally:
+            cursor.close()
 
     return history_id
 
@@ -182,12 +186,14 @@ def get_prediction_history(
 
     with get_db_connection() as conn:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(count_query)
-        total_count = cursor.fetchone()["total"]
+        try:
+            cursor.execute(count_query)
+            total_count = cursor.fetchone()["total"]
 
-        cursor.execute(data_query, (limit, offset))
-        rows = cursor.fetchall()
-        cursor.close()
+            cursor.execute(data_query, (limit, offset))
+            rows = cursor.fetchall()
+        finally:
+            cursor.close()
 
     formatted_records = [_format_history_record(r) for r in rows]
     return formatted_records, total_count
@@ -210,9 +216,11 @@ def get_prediction_by_id(record_id: int) -> Optional[Dict[str, Any]]:
 
     with get_db_connection() as conn:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(query, (record_id,))
-        row = cursor.fetchone()
-        cursor.close()
+        try:
+            cursor.execute(query, (record_id,))
+            row = cursor.fetchone()
+        finally:
+            cursor.close()
 
     if not row:
         return None
